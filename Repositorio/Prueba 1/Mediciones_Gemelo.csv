@@ -1,0 +1,13 @@
+﻿ID comparación;Modelo;Interfaz o dimensión;Magnitud;Instrumento;Resolución;Unidad planta;P1;P2;P3;P4;P5;Media planta;Lectura Unity;Relación planta;Relación gemelo;Factor de escala;% Error relativo
+I01;Banda del portapiezas;Guías;a;Cinta metrica;0,1;cm;24,3;24,3;24,3;24,3;24,3;24,3;6,2197;1,016736402;1,014285481;25,59547325;0,241057599
+I01;Banda del portapiezas;patas;b;Cinta metrica;0,1;cm;23,9;23,9;23,9;23,9;23,9;23,9;6,1321;;;25,65732218;
+I02;Banda del portapiezas;tope;a;Cinta metrica;0,1;cm;1,9;1,9;1,9;1,9;1,9;1,9;0,3947;0,730769231;0,7303849;20,77368421;0,052592621
+I02;Banda del portapiezas;Orificio;b;Cinta metrica;0,1;cm;2,6;2,6;2,6;2,6;2,6;2,6;0,5404;;;20,78461538;
+I03;Pórtico y almacenes;Pinza;a;Cinta metrica;0,1;cm;4,2;4,2;4,1;4,1;4,1;4,14;1,2902;1,15;1,172909091;31,16425121;1,992094862
+I03;Pórtico y almacenes;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
+I04;Banda de piezas;Guías;a;Cinta metrica;0,1;cm;7,1;7;7;7;7,1;7,04;2,16;1,955555556;1,963636364;30,68181818;0,41322314
+I04;Banda de piezas;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
+I05;Pórtico y almacenes;Entrada almacén;a;Cinta metrica;0,1;cm;3,8;3,8;3,8;3,8;3,8;3,8;1,1843;1,055555556;1,076636364;31,16578947;1,997129187
+I05;Pórtico y almacenes;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
+G02;Mesa y brazo;Diámetro del plato;D_i;Cinta metrica;0,1;cm;24,9;24,9;24,9;24,9;24,9;24,9;12,5693;;;50,47911647;1,743108356
+G03;Mesa y brazo;Diámetro boquilla succión;D_i;Cinta metrica;0,1;cm;2,8;2,8;2,8;2,8;2,8;2,8;1,3892;;;49,61428571;1,713244645
