@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Reconoce el paso por el haz de un almacén y registra el depósito de cada cuerpo admitido.
+/// </summary>
+/// <remarks>
+/// Asignar extremos y capas. SecuenciaGrua configura %M115 para el primer almacén y %M116 para el
+/// segundo. El haz incorpora la pieza a las observadas. RegistrarDeposito exige un cuerpo dinámico
+/// visto previamente e impide sumarlo dos veces mientras permanece registrado.
+/// </remarks>
 public class SensorAlmacen : HazEstacion
 {
 
@@ -44,7 +52,7 @@ public class SensorAlmacen : HazEstacion
         if (!Configurado)
         {
             Debug.LogError(
-                "Asigna los extremos del haz y la capa de las piezas.",
+                EtiquetasEstacion.Canal(bitPlc) + " | Asigná los extremos del haz y la capa de las piezas.",
                 this
             );
 
@@ -57,6 +65,10 @@ public class SensorAlmacen : HazEstacion
         Leer();
     }
 
+    /// <summary>
+    /// Actualiza el cuerpo que atraviesa el haz y recuerda su identidad para validar un posible
+    /// depósito.
+    /// </summary>
     public void Leer()
     {
         LecturaValida = false;
@@ -93,6 +105,10 @@ public class SensorAlmacen : HazEstacion
     }
 
     // El controlador llamara a este metodo al depositar la pieza.
+    /// <summary>
+    /// Devuelve true únicamente al contar por primera vez una pieza dinámica observada por este
+    /// haz.
+    /// </summary>
     public bool RegistrarDeposito(Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || pieza == null || pieza.isKinematic)
@@ -109,7 +125,7 @@ public class SensorAlmacen : HazEstacion
         piezasDepositadas++;
 
         Debug.Log(
-            name + ": pieza depositada = " + pieza.name +
+            EtiquetasEstacion.Canal(bitPlc) + " | " + name + " | Pieza depositada = " + pieza.name +
             ". Total = " + piezasDepositadas,
             this
         );
@@ -117,6 +133,9 @@ public class SensorAlmacen : HazEstacion
         return true;
     }
 
+    /// <summary>
+    /// Elimina la identidad del cuerpo retirado sin decrementar el total acumulado de depósitos.
+    /// </summary>
     internal void LiberarPiezaRetirada(Rigidbody pieza)
     {
         piezasVistas.Remove(pieza);
@@ -137,6 +156,9 @@ public class SensorAlmacen : HazEstacion
     }
 
     [SerializeField] private int bitPlc = 115;
+    /// <summary>
+    /// Selecciona la marca de monitorización del almacén asignado por la grúa.
+    /// </summary>
     internal void ConfigurarEntrada(int bit) { bitPlc = bit; }
     protected override int BitHaz => bitPlc;
     protected override bool OcupacionLocal => hazInterrumpido;

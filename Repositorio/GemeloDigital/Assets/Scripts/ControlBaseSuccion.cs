@@ -2,6 +2,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Interpola la posición y la rotación locales de la base del brazo entre dos posturas.
+/// </summary>
+/// <remarks>
+/// Ajustar los dos pares de posición y rotación respecto del padre y la duración en segundos. La
+/// orden irAPosicion2 selecciona el destino. EnPosicion1 exige que la base haya completado el
+/// regreso.
+/// </remarks>
 public class ControlBaseSuccion : MonoBehaviour
 {
     [Header("Control independiente")]
@@ -59,11 +67,17 @@ public class ControlBaseSuccion : MonoBehaviour
         );
     }
 
+    /// <summary>
+    /// Solicita el regreso de la base a la primera postura local.
+    /// </summary>
     public void IrAPosicion1()
     {
         irAPosicion2 = false;
     }
 
+    /// <summary>
+    /// Solicita el recorrido de la base a la segunda postura local.
+    /// </summary>
     public void IrAPosicion2()
     {
         irAPosicion2 = true;

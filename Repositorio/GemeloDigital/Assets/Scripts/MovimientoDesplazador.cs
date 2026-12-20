@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Extiende y retrae el cabezal de altura S2 en coordenadas locales.
+/// </summary>
+/// <remarks>
+/// Configurar los dos extremos del recorrido y la velocidad. Fuera del automático también
+/// intervienen las marcas %M105 y %M106. EstaExtendido y EstaRetraido usan la distancia al destino
+/// virtual. Estos indicadores son independientes de la lectura de altura.
+/// </remarks>
 public class MovimientoDesplazador : MonoBehaviour
 {
     public bool extender = false;
@@ -38,11 +46,18 @@ public class MovimientoDesplazador : MonoBehaviour
         );
     }
 
+    /// <summary>
+    /// Selecciona el extremo de medición como destino del desplazador.
+    /// </summary>
     public void Extender()
     {
         extender = true;
     }
 
+    /// <summary>
+    /// Retira la orden local de extensión. En manual se sigue considerando el estado de los finales
+    /// de carrera.
+    /// </summary>
     public void Retraer()
     {
         extender = false;

@@ -3,6 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Se ejecuta después del controlador de cierre.
+/// <summary>
+/// Controla los ejes del pórtico y mantiene la unión de la garra con la pieza durante el traslado.
+/// </summary>
+/// <remarks>
+/// Asignar garra, garraVer y controlCierre. Los destinos horizontales usan Y local y el descenso
+/// usa Z local. Consultar EnAlturaSegura, PiezaSujeta y ErrorMovimiento. Las consignas de pulsos se
+/// configuran aparte de las coordenadas del modelo.
+/// </remarks>
 [DefaultExecutionOrder(100)]
 public class ElevacionGarra : MonoBehaviour
 {
@@ -65,6 +73,9 @@ public class ElevacionGarra : MonoBehaviour
     public bool EnAlturaDeposito => garraVer != null && !bajandoParaDepositar &&
         Mathf.Abs(garraVer.localPosition.z - zObjetivoDeposito) <= 0.0001f;
 
+    /// <summary>
+    /// Compara la posición local con el destino horizontal seleccionado.
+    /// </summary>
     public bool EnPosicionHorizontal(DestinoHorizontal destino)
     {
         if (garra == null)
@@ -196,7 +207,7 @@ public class ElevacionGarra : MonoBehaviour
         AvisoPrueba = null;
         if (!LiberacionCompletada || controlCierre.cerrar || (probarHorizontal && probarVertical))
         {
-            AvisoPrueba = "Prueba un eje a la vez, con la pinza abierta y sin pieza sujeta.";
+            AvisoPrueba = "Prueba un eje a la vez, con la garra abierta y sin pieza sujeta.";
             probarHorizontal = probarVertical = false;
         }
         if (probarHorizontal && !EnAlturaSegura)
@@ -228,6 +239,10 @@ public class ElevacionGarra : MonoBehaviour
         else if (!PruebaActiva) RestaurarCierre();
     }
 
+    /// <summary>
+    /// Obtiene el sentido de cada tramo a partir de los destinos locales y consulta el permiso de
+    /// los motores.
+    /// </summary>
     private bool AutorizarEjes(float y, float z)
     {
         float dy = garra.localPosition.y - y;
@@ -394,6 +409,10 @@ public class ElevacionGarra : MonoBehaviour
         arriba = EnAlturaSegura;
     }
 
+    /// <summary>
+    /// Comprueba las condiciones de la garra e inicializa el control para aceptar órdenes
+    /// automáticas.
+    /// </summary>
     public bool PrepararAutomatico()
     {
         if (!isActiveAndEnabled || !Configurado || !LiberacionCompletada)
@@ -413,6 +432,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Solicita el traslado sin carga hasta la posición horizontal de recogida.
+    /// </summary>
     public bool IrARecogerVacia()
     {
         if (!isActiveAndEnabled || !Configurado || piezaSujeta || union != null ||
@@ -429,6 +451,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Prepara el descenso sin carga hasta la coordenada local de recogida.
+    /// </summary>
     public bool DescenderParaRecoger()
     {
         if (!isActiveAndEnabled || !Configurado || piezaSujeta || union != null ||
@@ -443,6 +468,10 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Comprueba la identidad de la pieza y las condiciones de cierre antes de solicitar su
+    /// elevación.
+    /// </summary>
     public bool SujetarYSubir(Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || piezaSujeta || union != null ||
@@ -461,6 +490,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Solicita el movimiento horizontal al almacén seleccionado conservando la pieza sujeta.
+    /// </summary>
     public bool TrasladarAlAlmacen(DestinoHorizontal destino, Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || !EnAlturaSegura ||
@@ -479,6 +511,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Valida el destino vertical y la pieza antes de iniciar el descenso de depósito.
+    /// </summary>
     public bool DescenderParaDepositar(float zDestino, Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || !PiezaSujeta || PiezaActual != pieza ||
@@ -501,6 +536,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Solicita la subida de la garra una vez liberada la carga.
+    /// </summary>
     public bool RetraerVacia()
     {
         if (!isActiveAndEnabled || !Configurado || !LiberacionCompletada || !controlCierre.Abierta)
@@ -516,6 +554,9 @@ public class ElevacionGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Solicita el retorno horizontal de la garra vacía a su posición de reposo.
+    /// </summary>
     public bool VolverAlReposoVacia()
     {
         if (!isActiveAndEnabled || !Configurado || !LiberacionCompletada ||
@@ -640,6 +681,10 @@ public class ElevacionGarra : MonoBehaviour
     }
 
     // Pausa órdenes; conserva el FixedJoint y la apertura actual de los Grip.
+    /// <summary>
+    /// Finaliza los tramos virtuales y bloquea el cierre. La cancelación de los ejes al
+    /// deshabilitar el componente se gestiona en OnDisable.
+    /// </summary>
     public void PausarMovimiento()
     {
         horizontal.FinTramo();
@@ -704,6 +749,9 @@ public class ElevacionGarra : MonoBehaviour
         enabled = false;
     }
 
+    /// <summary>
+    /// Libera la unión con la carga y prepara la apertura de los dedos.
+    /// </summary>
     public void SoltarPieza()
     {
         sujetarYElevar = false;

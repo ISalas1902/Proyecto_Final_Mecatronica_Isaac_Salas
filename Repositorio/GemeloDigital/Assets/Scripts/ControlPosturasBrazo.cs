@@ -2,6 +2,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Coordina las transformaciones del motor, el soporte y la placa de unión durante el giro del
+/// brazo.
+/// </summary>
+/// <remarks>
+/// Asignar motorRot, soporteCor y placaUnion y configurar las dos posturas locales de cada
+/// elemento. EnPosicion1 y EnPosicion2 combinan la orden con el progreso del recorrido. Una
+/// referencia ausente impide iniciar el montaje.
+/// </remarks>
 public class ControlPosturasBrazo : MonoBehaviour
 {
     [Header("Componentes")]
@@ -88,11 +97,17 @@ public class ControlPosturasBrazo : MonoBehaviour
         );
     }
 
+    /// <summary>
+    /// Ordena la primera configuración coordinada del motor, soporte y placa.
+    /// </summary>
     public void IrAPosicion1()
     {
         irAPosicion2 = false;
     }
 
+    /// <summary>
+    /// Ordena la segunda configuración coordinada del motor, soporte y placa.
+    /// </summary>
     public void IrAPosicion2()
     {
         irAPosicion2 = true;

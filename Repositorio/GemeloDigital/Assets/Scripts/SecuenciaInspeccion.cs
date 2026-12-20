@@ -1,10 +1,23 @@
 using UnityEngine;
 
+/// <summary>
+/// Conduce el brazo desde el portapiezas hasta la mesa y entrega la pieza inspeccionada a la banda
+/// de salida.
+/// </summary>
+/// <remarks>
+/// Montar junto a ControlPlataforma y MedicionesMesa. Enlazar la base, las posturas, la boquilla,
+/// el desplazador y los sensores de salida y apoyo. Seguir el mismo Rigidbody durante la
+/// transferencia. La grúa recibe la pieza después de confirmar el frenado y retirar el brazo.
+/// </remarks>
 [RequireComponent(typeof(ControlPlataforma))]
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-100)]
 public class SecuenciaInspeccion : MonoBehaviour
 {
+    /// <summary>
+    /// Pasos del brazo y del transporte. El orden de varios valores interviene en las comparaciones
+    /// de estado.
+    /// </summary>
     private enum PasoRecogida
     {
         Espera,
@@ -70,6 +83,9 @@ public class SecuenciaInspeccion : MonoBehaviour
     private const float VelocidadMaximaAlDepositar = 0.05f;
 
     private bool Automatica { get; set; }
+    /// <summary>
+    /// Habilita el seguimiento del brazo durante el ciclo coordinado.
+    /// </summary>
     internal void ActivarAutomatico()
     {
         Automatica = true;
@@ -88,6 +104,17 @@ public class SecuenciaInspeccion : MonoBehaviour
     public ControlSuccion Boquilla => boquilla;
     public MovimientoDesplazador Desplazador => desplazadorAltura;
 
+    /// <summary>
+    /// Comprueba que el brazo y el control general utilicen la misma banda y el mismo inductivo del
+    /// tope.
+    /// </summary>
+    internal bool CoincideEntrada(SensorInductivo tope, ControlBandas cinta) =>
+        tope == inductivoTope && cinta == bandaPortapiezas;
+
+    /// <summary>
+    /// Valida el montaje y las condiciones iniciales de la inspección antes de transferir la
+    /// primera pieza.
+    /// </summary>
     internal bool ListaParaAuto()
     {
         return bandaPiezas != null && !bandaPiezas.encendido && bandaPiezas.Motor.ConsignaValida &&
@@ -131,6 +158,10 @@ public class SecuenciaInspeccion : MonoBehaviour
         string.IsNullOrEmpty(alerta) && BrazoRetiradoDeBanda && BandaPiezasDetenida &&
         mesa.EtapaActual == ControlPlataforma.Etapa.Finalizado && desplazadorAltura.EstaRetraido;
 
+    /// <summary>
+    /// Descarta las referencias del ciclo terminado y prepara la mesa para recibir una pieza
+    /// distinta.
+    /// </summary>
     internal void RearmarTrasDeposito()
     {
         LimpiarDatosCiclo();
@@ -139,6 +170,9 @@ public class SecuenciaInspeccion : MonoBehaviour
         CambiarPaso(PasoRecogida.Espera);
     }
 
+    /// <summary>
+    /// Desactiva la coordinación automática y restablece el paso de espera.
+    /// </summary>
     internal void TerminarAutomatico()
     {
         Automatica = false;
@@ -197,12 +231,15 @@ public class SecuenciaInspeccion : MonoBehaviour
             bandaPiezas.Apagar();
     }
 
+    /// <summary>
+    /// Cuando la mesa encuentra su referencia, prepara el desplazador de S2 para medir la altura.
+    /// </summary>
     private void PrepararDesplazador()
     {
         if (!Automatica) return;
         desplazadorAltura.Extender();
         esperandoExtension = true;
-        Debug.Log("Mesa en referencia. Orden de extender el desplazador S3.", this);
+        Debug.Log(EtiquetasEstacion.Referencia + " | Orden de extender el desplazador de S2 · Altura.", this);
     }
 
     private void Update()
@@ -212,10 +249,14 @@ public class SecuenciaInspeccion : MonoBehaviour
         if (esperandoExtension && desplazadorAltura.EstaExtendido)
         {
             esperandoExtension = false;
-            Debug.Log("S3 alcanzó su posición extendida.", this);
+            Debug.Log(EtiquetasEstacion.Altura + " | Desplazador extendido.", this);
         }
     }
 
+    /// <summary>
+    /// Avanza por las posturas del brazo, confirma el contacto y entrega a la mesa el cuerpo
+    /// identificado.
+    /// </summary>
     private void ActualizarRecogida()
     {
         if (pasoRecogida == PasoRecogida.Alerta || GestionadaPorGrua)
@@ -265,9 +306,10 @@ public class SecuenciaInspeccion : MonoBehaviour
 
         if (pasoRecogida == PasoRecogida.Espera)
         {
-            if (!mesa.EnReferenciaParaCarga || !inductivoTope.DetectandoMetal ||
-                bandaPortapiezas.encendido || bandaPortapiezas.EnRetroceso)
-                return;
+            var mando = ControlSecuencia.Actual;
+            if (mando == null || !mesa.EnReferenciaParaCarga || bandaPortapiezas.encendido ||
+                bandaPortapiezas.EnRetroceso || !mando.PermitirRecogida() ||
+                !inductivoTope.MetalLocal) return;
 
             if (!ValidarSalida())
                 return;
@@ -278,6 +320,7 @@ public class SecuenciaInspeccion : MonoBehaviour
                 return;
             }
 
+            mando.ComenzarRecogida();
             baseBrazo.IrAPosicion1();
             CambiarPaso(PasoRecogida.EsperandoBase1);
             return;
@@ -368,6 +411,9 @@ public class SecuenciaInspeccion : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Supervisa el plazo del recorrido y comprueba la retracción antes de recuperar la pieza.
+    /// </summary>
     private void EsperarFinInspeccion()
     {
         if (piezaDelCiclo == null || mediciones.PiezaDelCiclo != piezaDelCiclo)
@@ -434,6 +480,9 @@ public class SecuenciaInspeccion : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Verifica la banda de piezas, su arrastre, el haz final y la superficie de apoyo.
+    /// </summary>
     private bool ValidarSalida()
     {
         if (bandaPiezas == null || arrastrePiezas == null || sensorBandaPiezas == null ||
@@ -462,6 +511,9 @@ public class SecuenciaInspeccion : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Actualiza la lectura de la banda y comprueba la disponibilidad del haz de salida.
+    /// </summary>
     internal bool ConfirmarHazDeSalidaLibre()
     {
         if (sensorBandaPiezas == null) return false;
@@ -475,7 +527,7 @@ public class SecuenciaInspeccion : MonoBehaviour
             return false;
         if (!ConfirmarHazDeSalidaLibre())
         {
-            FallarRecogida("La salida de la banda de piezas debe comenzar con el haz libre y una lectura válida.");
+            FallarRecogida(EtiquetasEstacion.Salida + " | La salida de la banda de piezas debe comenzar con el haz libre y una lectura válida.");
             return false;
         }
         bandaPiezas.Avanzar();
@@ -503,20 +555,20 @@ public class SecuenciaInspeccion : MonoBehaviour
         sensorBandaPiezas.ActualizarLectura();
         if (!sensorBandaPiezas.LecturaValida)
         {
-            FallarRecogida("Se perdió la lectura del emisor-receptor de salida.");
+            FallarRecogida(EtiquetasEstacion.Salida + " | Se perdió la lectura del emisor-receptor de salida.");
             return;
         }
         if (!sensorBandaPiezas.HazInterrumpido)
         {
             if (instanteDeteccionSalida >= 0f || pasoRecogida == PasoRecogida.ConfirmandoParada ||
                 pasoRecogida == PasoRecogida.PiezaEnSalida)
-                FallarRecogida("La pieza salió del haz antes de confirmar la parada. Revisá velocidad, fricción y posición del sensor de salida.");
+                FallarRecogida(EtiquetasEstacion.Salida + " | La pieza salió del haz antes de confirmar la parada. Revisá velocidad, fricción y posición del sensor de salida.");
             return;
         }
 
         if (piezaDelCiclo == null || sensorBandaPiezas.CuerpoDetectado != piezaDelCiclo)
         {
-            FallarRecogida("El emisor-receptor de salida detectó un objeto distinto de la pieza del ciclo.");
+            FallarRecogida(EtiquetasEstacion.Salida + " | El emisor-receptor de salida detectó un objeto distinto de la pieza del ciclo.");
             return;
         }
         if (piezaDelCiclo.isKinematic || boquilla.PiezaActual != null ||
@@ -525,7 +577,7 @@ public class SecuenciaInspeccion : MonoBehaviour
              pasoRecogida != PasoRecogida.ConfirmandoParada &&
              pasoRecogida != PasoRecogida.PiezaEnSalida))
         {
-            FallarRecogida("El haz de salida se interrumpió antes de liberar la pieza en la banda. Revisá la posición del haz y la postura de entrega.");
+            FallarRecogida(EtiquetasEstacion.Salida + " | El haz de salida se interrumpió antes de liberar la pieza en la banda. Revisá la posición del haz y la postura de entrega.");
             return;
         }
         if (pasoRecogida != PasoRecogida.ConfirmandoParada &&
@@ -539,7 +591,7 @@ public class SecuenciaInspeccion : MonoBehaviour
             bandaPiezas.Apagar();
             tiempoParadaEstable = 0f;
             CambiarPaso(PasoRecogida.ConfirmandoParada);
-            Debug.Log("Pieza del ciclo detectada en salida. Banda apagada; esperando parada y retirada del brazo.", this);
+            Debug.Log(EtiquetasEstacion.Salida + " | Pieza del ciclo detectada en salida. Banda apagada. Esperando la parada y la retirada del brazo.", this);
         }
     }
 
@@ -559,7 +611,7 @@ public class SecuenciaInspeccion : MonoBehaviour
             {
                 PerdidaPorTiempoDeTransito = true;
                 InstantePerdida = Time.time;
-                FallarRecogida("Pérdida de pieza en la banda: venció el tiempo de tránsito sin detección en el haz final.");
+                FallarRecogida(EtiquetasEstacion.Salida + " | Pérdida de pieza en la banda: venció el tiempo de tránsito sin detección en el haz final.");
             }
             else RetirarBrazoDeBanda();
             return;
@@ -654,7 +706,7 @@ public class SecuenciaInspeccion : MonoBehaviour
                 {
                     piezaListaParaGrua = true;
                     CambiarPaso(PasoRecogida.PiezaEnSalida);
-                    Debug.Log("Pieza detenida en salida y brazo retirado. Lista para la grúa: " + piezaDelCiclo.name, this);
+                    Debug.Log(EtiquetasEstacion.Salida + " | Pieza detenida en salida y brazo retirado. Lista para la grúa: " + piezaDelCiclo.name, this);
                 }
                 break;
 
@@ -756,7 +808,7 @@ public class SecuenciaInspeccion : MonoBehaviour
                 // Cambiar de estado primero evita enviar una segunda orden por OnCollisionStay.
                 CambiarPaso(PasoRecogida.EsperandoInicioS2);
                 bandaPortapiezas.Retroceder();
-                Debug.Log("Pieza apoyada. Orden EnReferencia → Sensor2 en " + mesa.name +
+                Debug.Log("Pieza apoyada. Avance desde la referencia hasta " + EtiquetasEstacion.Material + " en " + mesa.name +
                           " (ID " + mesa.GetInstanceID() + ").", mesa);
                 mesa.Continuar();
                 return;
@@ -764,6 +816,10 @@ public class SecuenciaInspeccion : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Solo cede la pieza detenida, apoyada e identificada con el brazo fuera de la zona de
+    /// recogida.
+    /// </summary>
     public bool IntentarEntregarControlAGrua(out Rigidbody pieza)
     {
         pieza = null;
@@ -777,26 +833,45 @@ public class SecuenciaInspeccion : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Propaga al brazo la incidencia de recepción si todavía no está en alerta.
+    /// </summary>
+    internal void NotificarFalloEntrada(string motivo)
+    {
+        if (pasoRecogida != PasoRecogida.Alerta) FallarRecogida(motivo);
+    }
+
+    /// <summary>
+    /// Conserva el origen de la incidencia al propagar al brazo el fallo de la grúa.
+    /// </summary>
     public void NotificarFalloGrua(string motivo)
     {
         if (pasoRecogida != PasoRecogida.Alerta)
             FallarRecogida("Grúa: " + motivo);
     }
 
+    /// <summary>
+    /// Actualiza el paso interno y registra la transición con la nomenclatura del operador.
+    /// </summary>
     private void CambiarPaso(PasoRecogida nuevoPaso)
     {
         pasoRecogida = nuevoPaso;
         limitePaso = Time.time + (nuevoPaso == PasoRecogida.PiezaEntregada
             ? segundosMaximosInspeccion : nuevoPaso == PasoRecogida.TransportandoPieza
             ? segundosMaximosTransporte : segundosMaximosPorPaso);
-        Debug.Log("Recogida del brazo: " + nuevoPaso, this);
+        Debug.Log("Recogida del brazo | " + EtiquetasEstacion.Etapa(nuevoPaso.ToString()), this);
     }
 
+    /// <summary>
+    /// Guarda la etapa en la que se interrumpió el proceso y detiene los movimientos asociados.
+    /// </summary>
     private void FallarRecogida(string motivo)
     {
         etapaDetenida = (mediciones != null && !string.IsNullOrEmpty(mediciones.Alerta) && mesa != null)
             ? mesa.EtapaActual.ToString() : pasoRecogida.ToString();
-        alerta = etapaDetenida + ": " + motivo;
+        // La alerta de MedicionesMesa ya identifica la parada. Mantener el enum en el historial.
+        alerta = (mediciones != null && !string.IsNullOrEmpty(mediciones.Alerta) && mesa != null
+            ? "Mesa" : EtiquetasEstacion.Etapa(etapaDetenida)) + ": " + motivo;
         pasoRecogida = PasoRecogida.Alerta;
         piezaListaParaGrua = false;
         if (bandaPiezas != null)
@@ -817,6 +892,6 @@ public class SecuenciaInspeccion : MonoBehaviour
             boquilla.extender = false;
             boquilla.vacioActivo = false;
         }
-        Debug.LogError("Recogida detenida. " + motivo, this);
+        Debug.LogError("Recogida detenida. " + EtiquetasEstacion.Mostrar(motivo), this);
     }
 }

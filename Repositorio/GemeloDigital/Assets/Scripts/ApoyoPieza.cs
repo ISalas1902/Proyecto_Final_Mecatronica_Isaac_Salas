@@ -1,6 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Registra colisiones que sostienen una pieza dinámica por debajo de su centro de masa.
+/// </summary>
+/// <remarks>
+/// Las clases derivadas requieren una superficie activa con Is Trigger desactivado. Verificar que
+/// el collider corresponda al objeto o al Rigidbody del componente. ContienePieza busca el cuerpo
+/// solicitado. Un roce lateral queda fuera del criterio de apoyo si la normal no tiene suficiente
+/// componente vertical.
+/// </remarks>
 public abstract class ApoyoPieza : MonoBehaviour
 {
     [Tooltip("Collider físico de la superficie que recibe la pieza. Is Trigger desactivado.")]
@@ -20,6 +29,9 @@ public abstract class ApoyoPieza : MonoBehaviour
             superficie = GetComponent<Collider>();
     }
 
+    /// <summary>
+    /// Comprueba que el cuerpo dinámico indicado sigue en contacto con la superficie de apoyo.
+    /// </summary>
     public bool ContienePieza(Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || pieza == null || pieza.isKinematic)
@@ -36,6 +48,10 @@ public abstract class ApoyoPieza : MonoBehaviour
     protected virtual void OnCollisionEnter(Collision contacto) { Registrar(contacto); }
     protected virtual void OnCollisionStay(Collision contacto) { Registrar(contacto); }
 
+    /// <summary>
+    /// Filtra los contactos por superficie, altura y orientación de la normal antes de aceptar el
+    /// apoyo.
+    /// </summary>
     private void Registrar(Collision contacto)
     {
         if (!isActiveAndEnabled || !Configurado || contacto.rigidbody == null)
@@ -58,6 +74,9 @@ public abstract class ApoyoPieza : MonoBehaviour
             apoyos.Remove(contacto.collider);
     }
 
+    /// <summary>
+    /// Elimina los contactos del cuerpo retirado durante una recarga.
+    /// </summary>
     internal void LiberarPiezaRetirada(Rigidbody pieza)
     {
         apoyos.RemoveWhere(collider => collider == null || collider.attachedRigidbody == pieza);

@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Coordina los cuatro dedos de la garra y verifica el contacto con la pieza objetivo.
+/// </summary>
+/// <remarks>
+/// Asignar los cuatro ContactoGrip y sus cuerpos en GarraVer. Ajustar velocidad y tiempo máximo de
+/// cierre. La confirmación exige cuatro contactos sobre la pieza prevista. Consultar FalloCierre si
+/// vence el tiempo de cierre.
+/// </remarks>
 public class ControlCierreGarra : MonoBehaviour
 {
     [Header("Contactos")]
@@ -51,6 +59,10 @@ public class ControlCierreGarra : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Registra una pieza dinámica con la garra abierta y restablece las banderas del cierre
+    /// anterior.
+    /// </summary>
     public bool PrepararPieza(Rigidbody pieza)
     {
         if (!isActiveAndEnabled || !Configurado || !Abierta ||
@@ -65,6 +77,9 @@ public class ControlCierreGarra : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Comprueba en los cuatro dedos la identidad de la misma pieza durante este instante.
+    /// </summary>
     public bool CuatroContactosActuales(Rigidbody pieza)
     {
         if (!Configurado || pieza == null)
@@ -250,11 +265,17 @@ public class ControlCierreGarra : MonoBehaviour
         abierta = todosAbiertos;
     }
 
+    /// <summary>
+    /// Activa la orden de cierre del conjunto de dedos.
+    /// </summary>
     public void Cerrar()
     {
         cerrar = true;
     }
 
+    /// <summary>
+    /// Retira la orden de cierre y permite que los dedos recuperen las posiciones abiertas.
+    /// </summary>
     public void Abrir()
     {
         cerrar = false;

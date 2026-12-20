@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Administra el encendido, sentido y desplazamiento visual de cada banda.
+/// </summary>
+/// <remarks>
+/// Asignar el Renderer y distinguir la banda del portapiezas de la banda de piezas. Esta última usa
+/// MotorPaso. SignoSentido incorpora la fracción de avance permitida. La velocidad de la textura y
+/// la velocidad de arrastre físico se ajustan en componentes distintos.
+/// </remarks>
 [DefaultExecutionOrder(-50)]
 [RequireComponent(typeof(Renderer))]
 public class ControlBandas : MonoBehaviour
@@ -15,6 +23,9 @@ public class ControlBandas : MonoBehaviour
     private float fraccionManual;
     public MotorPaso Motor => motor;
     public bool EsCintaPiezas => cintaDePiezas;
+    /// <summary>
+    /// Distingue el transporte de piezas gobernado por pasos de la banda del portapiezas.
+    /// </summary>
     internal void ConfigurarCinta(bool piezas) { cintaDePiezas = piezas; }
     public bool EnRetroceso => enRetroceso;
     public float SignoSentido => (enRetroceso ? -1f : 1f) * FraccionAvance;
@@ -50,6 +61,10 @@ public class ControlBandas : MonoBehaviour
         motor.FinTramo();
     }
 
+    /// <summary>
+    /// Selecciona el sentido de avance y solicita marcha. En la prueba manual adapta el signo de
+    /// los pulsos.
+    /// </summary>
     [ContextMenu("Avanzar")]
     public void Avanzar()
     {
@@ -59,6 +74,10 @@ public class ControlBandas : MonoBehaviour
         Encender();
     }
 
+    /// <summary>
+    /// Selecciona el sentido inverso y solicita marcha. En prueba manual de la cinta usa pulsos
+    /// negativos.
+    /// </summary>
     [ContextMenu("Retroceder")]
     public void Retroceder()
     {
@@ -95,11 +114,18 @@ public class ControlBandas : MonoBehaviour
         materialBanda.mainTextureOffset = desplazamiento;
     }
 
+    /// <summary>
+    /// Activa la petición de marcha. La autorización del tramo de piezas se evalúa en el paso de
+    /// física.
+    /// </summary>
     public void Encender()
     {
         encendido = true;
     }
 
+    /// <summary>
+    /// Cancela la marcha de la cinta si procede y termina la autorización del tramo.
+    /// </summary>
     [ContextMenu("Apagar")]
     public void Apagar()
     {

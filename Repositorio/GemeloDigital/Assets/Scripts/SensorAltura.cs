@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Mide en S2 la altura virtual entre una superficie de referencia y la cara superior de la pieza.
+/// </summary>
+/// <remarks>
+/// Asignar origenMedicion por encima de referenciaSuperficie, el desplazador, capasPiezas y los
+/// límites en unidades de Unity. Distinguir MedicionRealizada, MedicionValida y PiezaValida. La
+/// medida procede del rayo virtual, incluso si un final de carrera físico inicia la lectura manual.
+/// </remarks>
 public class SensorAltura : MonoBehaviour
 {
     [Header("Referencias")]
@@ -37,6 +45,10 @@ public class SensorAltura : MonoBehaviour
 
     private bool fcExtendidoAnterior, medidaFisicaPendiente;
     public string MedidaVisible => MedicionValida ? Formatear(alturaMedida) : "Sin medida";
+    /// <summary>
+    /// Muestra la lectura en milímetros si dispone de dos patrones válidos y en unidades de Unity
+    /// en caso contrario.
+    /// </summary>
     public static string Formatear(float lectura)
     {
         var control = ControlSecuencia.Actual;
@@ -70,6 +82,10 @@ public class SensorAltura : MonoBehaviour
         Medir();
     }
 
+    /// <summary>
+    /// Proyecta un rayo hacia abajo, descarta caras laterales y compara la diferencia de distancias
+    /// con los límites de S2.
+    /// </summary>
     public void Medir()
     {
         LimpiarResultado();
@@ -80,7 +96,7 @@ public class SensorAltura : MonoBehaviour
             capasPiezas.value == 0)
         {
             Debug.LogWarning(
-                "Faltan referencias o la capa de las piezas.",
+                EtiquetasEstacion.Altura + " | Faltan referencias o la capa de las piezas.",
                 this
             );
             return;
@@ -89,7 +105,7 @@ public class SensorAltura : MonoBehaviour
         if (!desplazador.EstaExtendido)
         {
             Debug.LogWarning(
-                "Extiende completamente el desplazador antes de medir.",
+                EtiquetasEstacion.Altura + " | Extiende completamente el desplazador antes de medir.",
                 this
             );
             return;
@@ -97,7 +113,7 @@ public class SensorAltura : MonoBehaviour
 
         if (alturaMinima < 0f || alturaMaxima < alturaMinima)
         {
-            Debug.LogWarning("Revisa los limites de altura.", this);
+            Debug.LogWarning(EtiquetasEstacion.Altura + " | Revisá los límites de altura.", this);
             return;
         }
 
@@ -115,7 +131,7 @@ public class SensorAltura : MonoBehaviour
         if (distanciaBase <= 0f)
         {
             Debug.LogWarning(
-                "El origen debe estar por encima de la superficie.",
+                EtiquetasEstacion.Altura + " | El origen debe estar por encima de la superficie.",
                 this
             );
             return;
@@ -137,14 +153,14 @@ public class SensorAltura : MonoBehaviour
 
         if (!detectada)
         {
-            Debug.Log("Medicion sin pieza detectada.", this);
+            Debug.Log(EtiquetasEstacion.Altura + " | Medición sin pieza detectada.", this);
             return;
         }
 
         // Evitar aceptar una cara lateral como superficie superior.
         if (Vector3.Dot(impacto.normal, Vector3.up) < 0.8f)
         {
-            Debug.Log("La superficie detectada no es suficientemente horizontal.", this);
+            Debug.Log(EtiquetasEstacion.Altura + " | La superficie detectada no es suficientemente horizontal.", this);
             return;
         }
 
@@ -162,13 +178,16 @@ public class SensorAltura : MonoBehaviour
             alturaMedida <= alturaMaxima;
 
         Debug.Log(
-            "Pieza: " + piezaMedida +
+            EtiquetasEstacion.Altura + " | Pieza: " + piezaMedida +
             " | Altura: " + alturaMedida.ToString("F3") +
-            " unidades Unity | Valida: " + piezaValida,
+            " unidades Unity | Dentro de límites: " + piezaValida,
             this
         );
     }
 
+    /// <summary>
+    /// Descarta el cuerpo y las banderas de la medición anterior.
+    /// </summary>
     public void LimpiarResultado()
     {
         CuerpoMedido = null;

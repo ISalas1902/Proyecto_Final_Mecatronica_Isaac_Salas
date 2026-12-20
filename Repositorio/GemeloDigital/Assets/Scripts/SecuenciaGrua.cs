@@ -1,10 +1,22 @@
 using UnityEngine;
 
 // Decide las órdenes; ElevacionGarra y ControlCierreGarra ejecutan los movimientos.
+/// <summary>
+/// Clasifica la pieza, coordina la recogida con la garra y confirma el depósito antes del retorno.
+/// </summary>
+/// <remarks>
+/// Vincular la inspección, ElevacionGarra, los dos haces y los dos apoyos de almacén. Mantener
+/// DepositoGarra desactivado durante esta secuencia. Comparar AlmacenAsignado, PiezaDelCiclo y los
+/// contadores. El cruce del haz por sí solo no confirma el depósito.
+/// </remarks>
 [DefaultExecutionOrder(200)]
 [DisallowMultipleComponent]
 public class SecuenciaGrua : MonoBehaviour
 {
+    /// <summary>
+    /// Estados del pórtico desde la espera de pieza hasta el retorno. Los intervalos del enum
+    /// delimitan las fases del depósito.
+    /// </summary>
     public enum EstadoGrua
     {
         EsperandoPieza,
@@ -89,6 +101,10 @@ public class SecuenciaGrua : MonoBehaviour
         piezaDelCiclo != null && elevacion.PiezaActual == piezaDelCiclo &&
         piezaClasificada == piezaDelCiclo && almacenAsignado != ConfiguracionClasificacion.Almacen.SinAsignar;
 
+    /// <summary>
+    /// Comprueba que cada almacén tenga haz y apoyo propios, que los destinos estén separados y que
+    /// los límites sean válidos.
+    /// </summary>
     public string ValidarAlmacenes()
     {
         if (sensorAlmacen1 == null || sensorAlmacen2 == null || sensorAlmacen1 == sensorAlmacen2 ||
@@ -126,6 +142,10 @@ public class SecuenciaGrua : MonoBehaviour
     public int Total2 => sensorAlmacen2 != null ? sensorAlmacen2.PiezasDepositadas : 0;
     public ConfiguracionClasificacion Regla => configuracionDelCiclo ?? configuracionAlmacenes;
 
+    /// <summary>
+    /// Comprueba reposo, apertura, consignas de ambos ejes y disponibilidad del control de
+    /// elevación.
+    /// </summary>
     internal bool ListaParaAuto()
     {
         return PreparadaParaIniciar && elevacion.EnReposo && elevacion.LiberacionCompletada &&
@@ -141,6 +161,10 @@ public class SecuenciaGrua : MonoBehaviour
     }
 
     // El botón central valida y fija las opciones antes de encender los motores.
+    /// <summary>
+    /// Valida y copia la regla antes de pedir el arranque al control general. Descarta la copia si
+    /// el inicio se rechaza.
+    /// </summary>
     public void IniciarSistemaConfigurado()
     {
         if (!Application.isPlaying || control == null || control.SistemaIniciado ||
@@ -149,7 +173,7 @@ public class SecuenciaGrua : MonoBehaviour
         string error = ErrorConfiguracion;
         if (!string.IsNullOrEmpty(error))
         {
-            Debug.LogWarning("No se puede iniciar. " + error, this);
+            Debug.LogWarning("No se puede iniciar. " + EtiquetasEstacion.Mostrar(error), this);
             return;
         }
         FijarConfiguracion();
@@ -172,11 +196,17 @@ public class SecuenciaGrua : MonoBehaviour
         elevacion != null && elevacion.isActiveAndEnabled && elevacion.EnReposo &&
         elevacion.LiberacionCompletada && cierre != null && cierre.Abierta;
 
+    /// <summary>
+    /// Limpia el destino y las referencias de la pieza para el siguiente ciclo.
+    /// </summary>
     internal void RearmarTrasDeposito()
     {
         LimpiarDatosCiclo();
     }
 
+    /// <summary>
+    /// Cierra la participación del pórtico en la secuencia automática.
+    /// </summary>
     internal void TerminarAutomatico()
     {
         configuracionDelCiclo = null;
@@ -319,7 +349,7 @@ public class SecuenciaGrua : MonoBehaviour
         {
             if (!inspeccion.PiezaPresenteEnSalida)
             {
-                Fallar("La pieza dejó su posición en la banda antes de confirmar la sujeción.");
+                Fallar("La pieza dejó su posición en la banda antes de confirmar la sujeción. Revisá la salida (%M113) y el apoyo.");
                 return;
             }
         }
@@ -429,6 +459,14 @@ public class SecuenciaGrua : MonoBehaviour
         }
     }
 
+    // Identifica el destino incluso si se perdió la referencia al componente en la escena.
+    private string EtiquetaDestino => almacenAsignado == ConfiguracionClasificacion.Almacen.Almacen1
+        ? EtiquetasEstacion.Almacen1 : almacenAsignado == ConfiguracionClasificacion.Almacen.Almacen2
+        ? EtiquetasEstacion.Almacen2 : "Almacén sin asignar";
+
+    /// <summary>
+    /// Selecciona el haz, la superficie de apoyo y el destino horizontal del almacén asignado.
+    /// </summary>
     private void IniciarTraslado()
     {
         if (almacenAsignado == ConfiguracionClasificacion.Almacen.Almacen1)
@@ -451,7 +489,7 @@ public class SecuenciaGrua : MonoBehaviour
         almacenDestino.Leer();
         if (!almacenDestino.LecturaValida || almacenDestino.HazInterrumpido)
         {
-            Fallar("El haz del almacén de destino debe estar válido y libre antes del traslado.");
+            Fallar(EtiquetaDestino + " | El haz del almacén de destino debe estar válido y libre antes del traslado.");
             return;
         }
         if (!elevacion.TrasladarAlAlmacen(destinoGrua, piezaDelCiclo))
@@ -462,12 +500,15 @@ public class SecuenciaGrua : MonoBehaviour
         CambiarEstado(EstadoGrua.TrasladandoAlmacen);
     }
 
+    /// <summary>
+    /// Coordina descenso, liberación, apoyo estable, incremento del contador y retorno del pórtico.
+    /// </summary>
     private void ActualizarDeposito()
     {
         if (almacenDestino == null || !almacenDestino.isActiveAndEnabled || !almacenDestino.Configurado ||
             apoyoDestino == null || !apoyoDestino.isActiveAndEnabled || !apoyoDestino.Configurado)
         {
-            Fallar("Se perdió el sensor o el apoyo del almacén seleccionado.");
+            Fallar(EtiquetaDestino + " | Se perdió el sensor o el apoyo del almacén seleccionado.");
             return;
         }
         if (estado <= EstadoGrua.DescensoFinal && elevacion.PiezaActual != piezaDelCiclo)
@@ -501,7 +542,7 @@ public class SecuenciaGrua : MonoBehaviour
                 almacenDestino.Leer();
                 if (!almacenDestino.LecturaValida || almacenDestino.HazInterrumpido)
                 {
-                    Fallar("El haz del almacén está ocupado antes de comenzar el descenso.");
+                    Fallar(EtiquetaDestino + " | El haz del almacén está ocupado antes de comenzar el descenso.");
                     return;
                 }
                 if (!elevacion.DescenderParaDepositar(elevacion.zLimiteDeposito, piezaDelCiclo))
@@ -517,7 +558,7 @@ public class SecuenciaGrua : MonoBehaviour
                 if (!almacenDestino.LecturaValida ||
                     (almacenDestino.HazInterrumpido && almacenDestino.PiezaDetectada != piezaDelCiclo))
                 {
-                    Fallar("El haz del almacén no es válido o detectó un objeto distinto de la pieza transportada.");
+                    Fallar(EtiquetaDestino + " | El haz del almacén no es válido o detectó un objeto distinto de la pieza transportada.");
                     return;
                 }
                 if (almacenDestino.PiezaDetectada == piezaDelCiclo)
@@ -539,7 +580,7 @@ public class SecuenciaGrua : MonoBehaviour
                     CambiarEstado(EstadoGrua.DescensoFinal);
                 }
                 else if (elevacion.EnAlturaDeposito || PiezaApoyadaEnAlmacen)
-                    Fallar("Se alcanzó el límite de descenso o el apoyo sin detectar la pieza en el haz. Revisá la posición del sensor del almacén.");
+                    Fallar(EtiquetaDestino + " | Se alcanzó el límite de descenso o el apoyo sin detectar la pieza en el haz. Revisá la posición del sensor del almacén.");
                 break;
 
             case EstadoGrua.DescensoFinal:
@@ -640,6 +681,10 @@ public class SecuenciaGrua : MonoBehaviour
         CambiarEstado(EstadoGrua.Liberando);
     }
 
+    /// <summary>
+    /// Conserva el resultado mientras coincidan las identidades de la pieza inspeccionada y la
+    /// transportada.
+    /// </summary>
     private bool ActualizarClasificacion()
     {
         if (mediciones == null || !mediciones.isActiveAndEnabled)
@@ -676,12 +721,12 @@ public class SecuenciaGrua : MonoBehaviour
         if (almacenAsignado == ConfiguracionClasificacion.Almacen.SinAsignar)
         {
             Fallar("La pieza no coincide con una categoría del criterio elegido. " +
-                "Revisá la lectura de material y, si elegiste Altura, la calibración y tolerancia de S3. " +
+                "Revisá S1 (material), S2 (altura y tolerancia) o S3 (color) según el criterio elegido. " +
                 "Altura medida: " + mediciones.AlturaUnidadesUnity + " unidades Unity.");
             return false;
         }
         piezaClasificada = mediciones.PiezaDelCiclo;
-        Debug.Log("Clasificación: " + piezaClasificada.name + " | Categoría: " + categoria +
+        Debug.Log("Clasificación por " + configuracionDelCiclo.CriterioActual + " | " + piezaClasificada.name + " | Categoría: " + categoria +
             " | Destino: " + almacenAsignado, this);
         return true;
     }
@@ -693,6 +738,9 @@ public class SecuenciaGrua : MonoBehaviour
         Debug.Log("Grúa: " + nuevoEstado, this);
     }
 
+    /// <summary>
+    /// Conserva la etapa y propaga el motivo de la parada para que el operador pueda localizarla.
+    /// </summary>
     private void Fallar(string motivo)
     {
         etapaDetenida = estado.ToString();
@@ -702,7 +750,7 @@ public class SecuenciaGrua : MonoBehaviour
             elevacion.PausarMovimiento();
         if (inspeccion != null)
             inspeccion.NotificarFalloGrua(motivo);
-        Debug.LogError("Grúa detenida. " + motivo, this);
+        Debug.LogError("Grúa detenida. " + EtiquetasEstacion.Mostrar(motivo), this);
     }
 
     private void OnDisable()

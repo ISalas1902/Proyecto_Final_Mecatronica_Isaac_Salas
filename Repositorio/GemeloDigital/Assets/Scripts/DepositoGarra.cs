@@ -2,6 +2,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Ejecuta una maniobra independiente de depósito, apertura y retorno de la garra.
+/// </summary>
+/// <remarks>
+/// Asociar elevación, cierre y ambos sensores de almacén. Usar únicamente en un montaje separado
+/// del control automático. SecuenciaGrua comprueba que este controlador esté desactivado para
+/// evitar que dos componentes gobiernen los mismos movimientos.
+/// </remarks>
 public class DepositoGarra : MonoBehaviour
 {
     [Header("Referencias")]
@@ -78,6 +86,10 @@ public class DepositoGarra : MonoBehaviour
             StartCoroutine(Depositar());
     }
 
+    /// <summary>
+    /// Ejecuta la maniobra independiente desde el descenso hasta el regreso, utilizando el haz del
+    /// destino elegido.
+    /// </summary>
     private IEnumerator Depositar()
     {
         SensorAlmacen sensor;

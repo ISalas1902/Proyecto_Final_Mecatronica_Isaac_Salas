@@ -2,9 +2,23 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Gira la mesa hasta la referencia, las cuatro paradas angulares y la confirmación capacitiva
+/// final.
+/// </summary>
+/// <remarks>
+/// Asignar el pin de referencia, el inductivo S1, el capacitivo S5, el pulsador y los ángulos
+/// locales Z en grados. El Rigidbody se configura como cinemático. Si LecturaPendiente está activa,
+/// la orden de continuar espera la confirmación de MedicionesMesa. Los nombres Sensor2 a Sensor6
+/// son internos.
+/// </remarks>
 [RequireComponent(typeof(Rigidbody))]
 public class ControlPlataforma : MonoBehaviour
 {
+    /// <summary>
+    /// Posiciones de control de la mesa. Conservar su orden y sus nombres para interpretar las
+    /// escenas y las trazas de Monte Carlo.
+    /// </summary>
     public enum Etapa
     {
         Reposo,
@@ -65,6 +79,9 @@ public class ControlPlataforma : MonoBehaviour
     public bool LecturaPendiente { get; private set; }
     private bool usarMediciones;
 
+    /// <summary>
+    /// Habilita la espera de una lectura en cada parada de inspección.
+    /// </summary>
     public void ActivarMediciones()
     {
         if (usarMediciones)
@@ -74,6 +91,9 @@ public class ControlPlataforma : MonoBehaviour
         LecturaPendiente = esperandoContinuar && etapaActual != Etapa.EnReferencia;
     }
 
+    /// <summary>
+    /// Libera la espera solo cuando la confirmación pertenece a la parada actual.
+    /// </summary>
     public void ConfirmarLectura(Etapa parada)
     {
         if (esperandoContinuar && etapaActual == parada)
@@ -196,7 +216,7 @@ public class ControlPlataforma : MonoBehaviour
                     etapaActual = Etapa.Finalizado;
 
                     Debug.Log(
-                        "Ciclo terminado: pin en referencia.",
+                        EtiquetasEstacion.Referencia + " | Retorno del pin confirmado.",
                         this
                     );
                 }
@@ -242,6 +262,10 @@ public class ControlPlataforma : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Calcula el recorrido negativo restante alrededor de Z local teniendo en cuenta el cruce
+    /// entre cero y 360 grados.
+    /// </summary>
     private void PrepararAngulo(Etapa siguiente, float objetivoZ)
     {
         etapaActual = siguiente;
@@ -309,6 +333,10 @@ public class ControlPlataforma : MonoBehaviour
         girando = true;
     }
 
+    /// <summary>
+    /// Cierra el tramo y espera la lectura o la orden de continuar. En referencia avisa a los
+    /// componentes suscritos.
+    /// </summary>
     private void DetenerEnEtapa()
     {
         motor.FinTramo();
@@ -317,7 +345,7 @@ public class ControlPlataforma : MonoBehaviour
         LecturaPendiente = usarMediciones && etapaActual != Etapa.EnReferencia;
 
         Debug.Log(
-            "Plataforma detenida en: " + etapaActual,
+            "Mesa detenida en " + EtiquetasEstacion.Etapa(etapaActual.ToString()),
             this
         );
 
@@ -325,11 +353,17 @@ public class ControlPlataforma : MonoBehaviour
             ReferenciaDeCargaAlcanzada?.Invoke();
     }
 
+    /// <summary>
+    /// Solicita marcha. El siguiente paso de física decide si busca el pin o ya está en referencia.
+    /// </summary>
     public void Encender()
     {
         encendido = true;
     }
 
+    /// <summary>
+    /// Pausa la mesa, cancela la petición del eje y finaliza el tramo activo.
+    /// </summary>
     public void Apagar()
     {
         if (encendido && LectorModbusM100.Actual != null) LectorModbusM100.Actual.Cancelar(EjeEstacion.Mesa);
@@ -337,6 +371,9 @@ public class ControlPlataforma : MonoBehaviour
         encendido = false;
     }
 
+    /// <summary>
+    /// Apaga la mesa y limpia la etapa y las esperas al volver al control manual.
+    /// </summary>
     internal void DejarEnReposo()
     {
         Apagar();
@@ -351,8 +388,75 @@ public class ControlPlataforma : MonoBehaviour
         motor.FinTramo();
     }
 
+    /// <summary>
+    /// Solicita un avance para el siguiente paso de física. La orden se consume una vez.
+    /// </summary>
     public void Continuar()
     {
         continuar = true;
+    }
+}
+
+/// <summary>
+/// Traduce las paradas de la escena y las señales del inventario al lenguaje del operador.
+/// Los nombres de las etapas, las marcas y las columnas de los ensayos son independientes.
+/// </summary>
+public static class EtiquetasEstacion
+{
+    // Las marcas identifican el canal asociado. El rótulo por sí solo no confirma una lectura del PLC.
+    public const string Material = "S1 · Inductivo de material (%M103)";
+    public const string Altura = "S2 · Altura";
+    public const string ColorPieza = "S3 · Color";
+    public const string Brillo = "S4 · Claro/oscuro";
+    public const string Presencia = "S5 · Capacitivo de presencia (%M104)";
+    public const string Referencia = "Referencia de la mesa (%M108)";
+    public const string Entrada = "Fotoeléctrico de entrada del portapiezas (%I0.1.47, %M114)";
+    public const string Tope = "Inductivo del tope del portapiezas (%I0.1.19, %M100)";
+    public const string Salida = "Fotoeléctrico de salida de la banda de piezas (%M113)";
+    public const string Almacen1 = "Haz del almacén 1 (%M115)";
+    public const string Almacen2 = "Haz del almacén 2 (%M116)";
+
+    /// <summary>Identifica la parada a partir del enum original. Conserva los demás estados.</summary>
+    public static string Etapa(string valor)
+    {
+        switch (valor)
+        {
+            case "EsperandoInicioS2": return "Esperando el avance a S1 · Material";
+            case nameof(ControlPlataforma.Etapa.Sensor2): return Material;
+            case nameof(ControlPlataforma.Etapa.Sensor3): return Altura;
+            case nameof(ControlPlataforma.Etapa.Sensor4): return ColorPieza;
+            case nameof(ControlPlataforma.Etapa.Sensor5): return Brillo;
+            case nameof(ControlPlataforma.Etapa.Sensor6): return Presencia;
+            case nameof(ControlPlataforma.Etapa.EnReferencia): return Referencia;
+            default: return valor;
+        }
+    }
+
+    /// <summary>Resuelve las marcas conocidas y conserva el número para canales sin nombre asignado.</summary>
+    public static string Canal(int marca)
+    {
+        switch (marca)
+        {
+            case 100: return Tope;
+            case 103: return Material;
+            case 104: return Presencia;
+            case 107: return "Fotocélula de opacidad (%M107)";
+            case 108: return Referencia;
+            case 113: return Salida;
+            case 114: return Entrada;
+            case 115: return Almacen1;
+            case 116: return Almacen2;
+            default: return "%M" + marca;
+        }
+    }
+
+    /// <summary>
+    /// Expande los identificadores de recepción al presentar el aviso. La lógica sintética,
+    /// el historial y los bloqueos guardados conservan los códigos con los que se generaron.
+    /// </summary>
+    public static string Mostrar(string mensaje)
+    {
+        if (string.IsNullOrEmpty(mensaje)) return string.Empty;
+        return Etapa(mensaje).Replace("EV-15", Entrada).Replace("EV-01", Tope);
     }
 }

@@ -1,5 +1,13 @@
 using UnityEngine;
 
+/// <summary>
+/// Detecta la entrada del portapiezas mediante el segmento entre emisor y receptor.
+/// </summary>
+/// <remarks>
+/// Asignar ambos extremos y capasDetectables. La polaridad física de %M114 se fija en
+/// LectorModbusM100. HazLocal corresponde a la escena. HazCambiado informa del estado combinado. La
+/// recepción conectada toma la muestra local por separado.
+/// </remarks>
 public class SensorFotoelectrico : HazEstacion
 {
     public LayerMask capasDetectables;
@@ -10,7 +18,13 @@ public class SensorFotoelectrico : HazEstacion
 
     private bool interrumpidoAnterior;
     public bool HazInterrumpido => InterrumpidoVisible;
-    protected override bool NivelBajo => true;
+    public bool HazLocal => hazInterrumpido;
+    public bool MuestraLocalValida => hayLectura && isActiveAndEnabled &&
+        salidaHaz != null && llegadaHaz != null && capasDetectables.value != 0 &&
+        (llegadaHaz.position - salidaHaz.position).sqrMagnitude > 0.000001f;
+    private bool hayLectura;
+    protected override bool NivelBajo => LectorModbusM100.Actual == null ||
+        LectorModbusM100.Actual.HazActivoEnCero;
 
     private void FixedUpdate()
     {
@@ -24,6 +38,7 @@ public class SensorFotoelectrico : HazEstacion
             QueryTriggerInteraction.Ignore
         );
 
+        hayLectura = true;
         hazInterrumpido = interrumpidoAhora;
         bool efectivo = InterrumpidoVisible;
         if (interrumpidoAnterior != efectivo)
@@ -36,7 +51,7 @@ public class SensorFotoelectrico : HazEstacion
     protected override void OnDisable()
     {
         base.OnDisable();
-        interrumpidoAnterior = hazInterrumpido = false;
+        hayLectura = interrumpidoAnterior = hazInterrumpido = false;
     }
     protected override int BitHaz => 114;
     protected override bool OcupacionLocal => hazInterrumpido;

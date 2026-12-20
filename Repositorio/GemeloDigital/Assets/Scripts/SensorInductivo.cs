@@ -2,6 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Registra los cuerpos presentes y reconoce metal en el tope o en la estación S1.
+/// </summary>
+/// <remarks>
+/// La función depende de la instancia. ControlSecuencia asigna %M100 al tope y ControlPlataforma
+/// asigna %M103 a S1. Revisar la etiqueta metal en el collider. MetalLocal se limita a la
+/// simulación. En automático, IntentarLeerMaterial contrasta la identidad del cuerpo y descarta
+/// interferencias.
+/// </remarks>
 public class SensorInductivo : MonoBehaviour
 {
     [SerializeField]
@@ -14,7 +23,12 @@ public class SensorInductivo : MonoBehaviour
     private readonly HashSet<Collider> contactos = new HashSet<Collider>();
 
     [SerializeField] private int entradaPlc = 103;
+    /// <summary>
+    /// Asocia la instancia con la marca de su función en el tope o la mesa.
+    /// </summary>
     internal void ConfigurarEntrada(int bit) { entradaPlc = bit; }
+    // Independiente del bit remoto. La señal combinada se conserva para el modo manual.
+    public bool MetalLocal => detectandoMetal;
     public bool DetectandoMetal => detectandoMetal || LectorModbusM100.Detecta(entradaPlc);
 
     // Señal emitida cuando cambia la detección.
@@ -54,6 +68,10 @@ public class SensorInductivo : MonoBehaviour
         ActualizarDeteccion(metales.Count > 0);
     }
 
+    /// <summary>
+    /// Devuelve true si el cuerpo está presente y la lectura es inequívoca. Solo entonces
+    /// interpretar esMetal como clasificación.
+    /// </summary>
     public bool IntentarLeerMaterial(Rigidbody esperada, out bool esMetal)
     {
         esMetal = false;
@@ -77,7 +95,10 @@ public class SensorInductivo : MonoBehaviour
 
         // Si el inductivo está encendido por otro cuerpo, la lectura es ambigua.
         bool sinInterferencia = esMetal == detectandoMetal;
-        esMetal |= LectorModbusM100.Detecta(entradaPlc);
+        // La clasificación corresponde al cuerpo virtual identificado. La marca
+        // remota se consulta en el monitor y no puede reclasificar una pieza.
+        if (!ControlSecuencia.EnAutomatico)
+            esMetal |= LectorModbusM100.Detecta(entradaPlc);
         return presente && sinInterferencia;
     }
 

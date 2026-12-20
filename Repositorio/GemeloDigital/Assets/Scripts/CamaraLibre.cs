@@ -2,6 +2,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Permite recorrer la escena sin intervenir en la secuencia de control.
+/// </summary>
+/// <remarks>
+/// Mantener pulsado el botón derecho del ratón y orientar la vista moviéndolo. Usar W, A, S y D
+/// para desplazarse, E y Q para subir o bajar. Mayús izquierda multiplica la velocidad. Si la vista
+/// permanece inmóvil, comprobar el foco de Game y los ejes Mouse X y Mouse Y.
+/// </remarks>
 public class CamaraLibre : MonoBehaviour
 {
     public float velocidad = 5f;

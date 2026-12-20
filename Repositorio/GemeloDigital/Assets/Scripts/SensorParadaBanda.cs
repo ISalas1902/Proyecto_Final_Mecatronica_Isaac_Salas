@@ -1,6 +1,14 @@
 using UnityEngine;
 
 // Solo informa del haz y del cuerpo detectado. La secuencia manda la banda.
+/// <summary>
+/// Identifica la pieza que interrumpe el fotoeléctrico de salida de la banda de piezas.
+/// </summary>
+/// <remarks>
+/// Definir extremos separados, capas de las piezas y polaridad de %M113 para la visualización.
+/// Revisar LecturaValida, HazInterrumpido y CuerpoDetectado. SecuenciaInspeccion decide la parada y
+/// vigila el tiempo de tránsito.
+/// </remarks>
 [DisallowMultipleComponent]
 public class SensorParadaBanda : HazEstacion
 {
@@ -23,6 +31,10 @@ public class SensorParadaBanda : HazEstacion
         ActualizarLectura();
     }
 
+    /// <summary>
+    /// Sincroniza los colliders, consulta el segmento de salida y conserva el cuerpo y la validez
+    /// de la lectura.
+    /// </summary>
     public void ActualizarLectura()
     {
         lecturaValida = isActiveAndEnabled && Configurado;
@@ -40,8 +52,7 @@ public class SensorParadaBanda : HazEstacion
         cuerpoDetectado = hazInterrumpido ? impacto.rigidbody : null;
 
         if (anterior != hazInterrumpido)
-            Debug.Log(hazInterrumpido ? "Banda de piezas | Haz interrumpido."
-                                     : "Banda de piezas | Haz libre.", this);
+            Debug.Log(EtiquetasEstacion.Salida + (hazInterrumpido ? " | Haz interrumpido." : " | Haz libre."), this);
     }
 
     protected override void OnDisable()

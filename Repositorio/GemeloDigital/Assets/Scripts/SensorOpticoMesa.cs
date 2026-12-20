@@ -1,6 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Reúne los contactos de un cabezal óptico y obtiene el color del material de una única pieza.
+/// </summary>
+/// <remarks>
+/// Configurar las capas de las piezas en los componentes derivados. El Renderer debe proporcionar
+/// _BaseColor o _Color. Una lectura con dos cuerpos distintos se descarta. La fotocélula %M107
+/// puede disparar la medición local en manual si se habilita esa opción.
+/// </remarks>
 public abstract class SensorOpticoMesa : MonoBehaviour
 {
     public LayerMask capasPiezas;
@@ -13,7 +21,14 @@ public abstract class SensorOpticoMesa : MonoBehaviour
     [SerializeField] private bool dispararConOpacidad;
     public bool VinculadoAOpacidad => dispararConOpacidad;
     private bool disparoAnterior;
+    /// <summary>
+    /// Interpreta el color leído. El valor de retorno indica si el cabezal pudo producir un
+    /// resultado.
+    /// </summary>
     protected abstract bool Evaluar(Color color);
+    /// <summary>
+    /// Restablece la categoría de la última muestra al estado sin lectura.
+    /// </summary>
     protected abstract void ReiniciarLectura();
 
     private bool Detectable(Collider c)
@@ -35,6 +50,10 @@ public abstract class SensorOpticoMesa : MonoBehaviour
         Medir();
     }
 
+    /// <summary>
+    /// Acepta un único cuerpo, obtiene el color de su material compartido y delega la evaluación en
+    /// el cabezal concreto.
+    /// </summary>
     public void Medir()
     {
         LimpiarResultado();
@@ -58,6 +77,9 @@ public abstract class SensorOpticoMesa : MonoBehaviour
         MedicionValida = true;
     }
 
+    /// <summary>
+    /// Descarta las banderas, la identidad y el valor específico del cabezal.
+    /// </summary>
     public void LimpiarResultado()
     {
         MedicionRealizada = MedicionValida = false;

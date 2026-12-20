@@ -1,5 +1,13 @@
 using UnityEngine;
 
+/// <summary>
+/// Proporciona la representación común de los haces y la indicación de ocupación visible.
+/// </summary>
+/// <remarks>
+/// Las clases derivadas definen la marca, el estado local y, si corresponde, la polaridad. Asignar
+/// salidaHaz y llegadaHaz. InterrumpidoVisible combina la ocupación local con la lectura del PLC
+/// mediante OR. Para contrastar fuentes deben consultarse las señales independientes.
+/// </remarks>
 public abstract class HazEstacion : MonoBehaviour
 {
     public Transform salidaHaz;

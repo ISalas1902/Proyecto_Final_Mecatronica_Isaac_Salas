@@ -1,6 +1,15 @@
 using UnityEngine;
 
 // Datos y reglas de clasificación. No mueve actuadores ni lee objetos por nombre.
+/// <summary>
+/// Valida la regla del ciclo y convierte una categoría admitida en un almacén de destino.
+/// </summary>
+/// <remarks>
+/// Configurar el criterio y la categoría del almacén 1 en el inspector de ControlSecuencia. Para
+/// altura, usar dos patrones y tolerancia en unidades de Unity. Comprobar primero Validar. Una
+/// lectura ambigua, el rojo o una regla inválida pueden producir SinClasificar. La visualización en
+/// milímetros usa una interpolación independiente.
+/// </remarks>
 [System.Serializable]
 public class ConfiguracionClasificacion
 {
@@ -14,16 +23,21 @@ public class ConfiguracionClasificacion
     [SerializeField] private GrupoMaterial materialAlmacen1 = GrupoMaterial.Metalicas;
     [SerializeField] private GrupoAltura alturaAlmacen1 = GrupoAltura.Milimetros15;
     [SerializeField] private SensorColor.ColorPieza colorAlmacen1 = SensorColor.ColorPieza.Blanco;
-    [Tooltip("Lectura de S3 con una pieza conocida de 15 mm, en unidades Unity.")]
+    [Tooltip("Lectura de S2 con una pieza conocida de 15 mm, en unidades Unity.")]
     [SerializeField] private float lectura15mm;
-    [Tooltip("Lectura de S3 con una pieza conocida de 18 mm, en unidades Unity.")]
+    [Tooltip("Lectura de S2 con una pieza conocida de 18 mm, en unidades Unity.")]
     [SerializeField] private float lectura18mm;
     [Tooltip("Margen por encima y por debajo de cada lectura, en unidades Unity.")]
     [SerializeField] private float toleranciaAltura;
 
+    internal float Patron15 => lectura15mm;
+    internal Criterio CriterioActual => criterio;
     internal float Patron18 => lectura18mm;
     internal float Tolerancia => toleranciaAltura;
 
+    /// <summary>
+    /// Asigna la regla reproducible de la campaña y las categorías que recibe el primer almacén.
+    /// </summary>
     internal void ConfigurarCasoDePrueba(Criterio regla)
     {
         criterio = regla;
@@ -32,6 +46,10 @@ public class ConfiguracionClasificacion
         alturaAlmacen1 = GrupoAltura.Milimetros15;
     }
 
+    /// <summary>
+    /// Devuelve una cadena vacía si la regla es válida. En altura rechaza patrones invertidos y
+    /// bandas que se solapan o se tocan.
+    /// </summary>
     public string Validar()
     {
         if (criterio == Criterio.Material)
@@ -48,7 +66,7 @@ public class ConfiguracionClasificacion
             return "La categoría de altura del almacén 1 no es válida.";
         if (!EsPositivoFinito(lectura15mm) || !EsPositivoFinito(lectura18mm) ||
             !EsPositivoFinito(toleranciaAltura))
-            return "Para clasificar por altura, ingresá las lecturas de S3 para 15 y 18 mm y una tolerancia positiva.";
+            return "Para clasificar por altura, ingresá las lecturas de S2 para 15 y 18 mm y una tolerancia positiva.";
         if (lectura18mm <= lectura15mm)
             return "La lectura de altura de 18 mm debe ser mayor que la de 15 mm.";
         if (toleranciaAltura >= (lectura18mm - lectura15mm) * 0.5f)
@@ -66,6 +84,10 @@ public class ConfiguracionClasificacion
         }
     }
 
+    /// <summary>
+    /// Aplica la regla a la lectura de la pieza. En altura se exige coincidencia con un único
+    /// patrón y en todos los criterios se excluye el rojo.
+    /// </summary>
     public Categoria Clasificar(MedicionesMesa.MaterialPieza material, float altura,
         SensorColor.ColorPieza color = SensorColor.ColorPieza.Desconocido)
     {
@@ -89,6 +111,10 @@ public class ConfiguracionClasificacion
         return coincide15 ? Categoria.Altura15mm : Categoria.Altura18mm;
     }
 
+    /// <summary>
+    /// Relaciona una categoría compatible con la distribución elegida. Devuelve SinAsignar ante una
+    /// incompatibilidad.
+    /// </summary>
     public Almacen AlmacenPara(Categoria categoria)
     {
         if (!string.IsNullOrEmpty(Validar()))
@@ -125,6 +151,10 @@ public class ConfiguracionClasificacion
     public string Descripcion => criterio + " | Almacén 1: " + CategoriaAlmacen1 +
         " | Almacén 2: " + CategoriaAlmacen2;
 
+    /// <summary>
+    /// Interpola la lectura de Unity entre las referencias nominales de 15 y 18 mm para mostrarla.
+    /// Devuelve false si faltan patrones válidos.
+    /// </summary>
     public bool EnMilimetros(float lectura, out float mm)
     {
         mm = 0f;
@@ -134,6 +164,10 @@ public class ConfiguracionClasificacion
         return true;
     }
 
+    /// <summary>
+    /// Toma una instantánea de parámetros para aislar la decisión del ciclo de posteriores cambios
+    /// de configuración.
+    /// </summary>
     public ConfiguracionClasificacion Copiar()
     {
         return new ConfiguracionClasificacion

@@ -1,5 +1,13 @@
 using UnityEngine;
 
+/// <summary>
+/// Asocia las cinco lecturas de la mesa con la pieza registrada durante la carga.
+/// </summary>
+/// <remarks>
+/// Asignar los cabezales de altura, color y brillo. Los sensores de material y presencia se
+/// obtienen de ControlPlataforma. Una lectura válida de altura puede quedar fuera de admisión. S4
+/// es auxiliar en esta secuencia. La campaña de pruebas puede exigirlo al evaluar el resultado.
+/// </remarks>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ControlPlataforma))]
 public class MedicionesMesa : MonoBehaviour
@@ -11,7 +19,7 @@ public class MedicionesMesa : MonoBehaviour
     [SerializeField] private SensorColor color;
     [SerializeField] private SensorClaroOscuro brillo;
 
-    [Header("Avance desde S2 hasta el pin")]
+    [Header("Avance de S1 a S5 y retorno al pin")]
     [SerializeField] private bool avanzarTrasMedir;
     [Min(1f)] [SerializeField] private float segundosMaximosDesplazador = 45f;
 
@@ -58,11 +66,18 @@ public class MedicionesMesa : MonoBehaviour
         material != MaterialPieza.SinLectura && alturaLeida &&
         (colorLeido == SensorColor.ColorPieza.Blanco || colorLeido == SensorColor.ColorPieza.Negro) && presenciaFinal;
 
+    /// <summary>
+    /// Solicita el avance tan pronto como se complete cada lectura.
+    /// </summary>
     public void ActivarAvanceAutomatico()
     {
         avanzarTrasMedir = true;
     }
 
+    /// <summary>
+    /// Identifica la pieza al cargar la mesa. Mientras haya un ciclo activo rechaza sustituirla por
+    /// otro cuerpo.
+    /// </summary>
     public bool RegistrarPieza(Rigidbody pieza)
     {
         if (!isActiveAndEnabled || mesa == null || !mesa.EnReferenciaParaCarga || pieza == null)
@@ -98,6 +113,9 @@ public class MedicionesMesa : MonoBehaviour
             mesa.ReferenciaDeCargaAlcanzada -= PrepararCiclo;
     }
 
+    /// <summary>
+    /// Borra la identidad y los resultados de la pieza anterior antes de admitir la siguiente.
+    /// </summary>
     internal void PrepararCiclo()
     {
         piezaDelCiclo = null;
@@ -158,31 +176,39 @@ public class MedicionesMesa : MonoBehaviour
             case ControlPlataforma.Etapa.Sensor6:
                 presenciaFinal = mesa.sensor6 != null && mesa.sensor6.ContienePieza(piezaDelCiclo);
                 if (presenciaFinal)
-                    Completar("S6 | Presencia confirmada");
+                    Completar("Presencia confirmada");
                 else
-                    Fallar("S6 no confirma la presencia de la pieza del ciclo.");
+                    Fallar("No se confirmó la presencia de la pieza del ciclo.");
                 break;
         }
     }
 
+    /// <summary>
+    /// S1 distingue metal de plástico después de comprobar que el cuerpo esperado está en el
+    /// volumen de detección.
+    /// </summary>
     private void LeerMaterial()
     {
         if (mesa.sensor2 == null ||
             !mesa.sensor2.IntentarLeerMaterial(piezaDelCiclo, out bool esMetal))
         {
-            Fallar("S2 sin lectura. Revisá la presencia de la pieza y la señal del inductivo.");
+            Fallar("Sin lectura. Revisá la presencia de la pieza y la señal del inductivo.");
             return;
         }
         material = esMetal ? MaterialPieza.Metalica : MaterialPieza.Plastica;
-        Completar("S2 | Material " + (esMetal ? "metálico" : "plástico"));
+        Completar("Material " + (esMetal ? "metálico" : "plástico"));
     }
 
+    /// <summary>
+    /// S2 mide una sola vez con el carro extendido. Si la altura es admisible espera la retracción
+    /// antes de avanzar.
+    /// </summary>
     private void LeerAltura()
     {
         if (altura == null || !altura.isActiveAndEnabled || altura.desplazador == null ||
             !altura.desplazador.isActiveAndEnabled)
         {
-            Fallar("S3 requiere el sensor de altura y su desplazador activos.");
+            Fallar("Activá el sensor de altura y el desplazador.");
             return;
         }
 
@@ -191,17 +217,17 @@ public class MedicionesMesa : MonoBehaviour
         if (esperandoRetraer)
         {
             if (carro.EstaRetraido)
-                Completar("S3 | Altura " + alturaUnidadesUnity.ToString("F3") +
+                Completar("Lectura de " + alturaUnidadesUnity.ToString("F3") +
                           " unidades Unity | Desplazador retraído");
             else if (segundosEspera >= segundosMaximosDesplazador)
-                Fallar("S3 agotó la espera de retracción.");
+                Fallar("Se agotó la espera de retracción del desplazador.");
             return;
         }
 
         if (!carro.EstaExtendido)
         {
             if (segundosEspera >= segundosMaximosDesplazador)
-                Fallar("S3 agotó la espera de extensión. Revisá el desplazador asignado.");
+                Fallar("Se agotó la espera de extensión. Revisá el desplazador asignado.");
             return;
         }
 
@@ -209,7 +235,7 @@ public class MedicionesMesa : MonoBehaviour
         carro.Retraer();
         if (!altura.MedicionValida || altura.CuerpoMedido != piezaDelCiclo)
         {
-            Fallar("S3 sin lectura válida de la pieza del ciclo.");
+            Fallar("Sin lectura válida de la pieza del ciclo.");
             return;
         }
 
@@ -218,7 +244,7 @@ public class MedicionesMesa : MonoBehaviour
         if (!altura.PiezaValida)
         {
             AlturaFueraDeLimites = true;
-            Fallar("S3 midió " + alturaUnidadesUnity.ToString("F3") +
+            Fallar("Se midieron " + alturaUnidadesUnity.ToString("F3") +
                    " unidades Unity, fuera de los límites configurados.");
             return;
         }
@@ -227,29 +253,37 @@ public class MedicionesMesa : MonoBehaviour
         segundosEspera = 0f;
     }
 
+    /// <summary>
+    /// S3 verifica el cuerpo y el color reconocido. El rojo se conserva en el registro antes de
+    /// detener la inspección.
+    /// </summary>
     private void LeerColor()
     {
         if (color == null || !color.isActiveAndEnabled)
         {
-            Fallar("S4 requiere el sensor de color activo.");
+            Fallar("Activá el sensor de color.");
             return;
         }
         color.Medir();
         if (!color.MedicionValida || color.CuerpoMedido != piezaDelCiclo ||
             color.ColorDetectado == SensorColor.ColorPieza.Desconocido)
         {
-            Fallar("S4 sin lectura de un color reconocido para la pieza del ciclo.");
+            Fallar("Sin lectura de un color reconocido para la pieza del ciclo.");
             return;
         }
         colorLeido = color.ColorDetectado;
         if (ColorFueraDeAdmision)
         {
-            Fallar("S4 detectó rojo. Solo se admiten piezas blancas o negras.");
+            Fallar("Se detectó rojo. Solo se admiten piezas blancas o negras.");
             return;
         }
-        Completar("S4 | Color " + colorLeido);
+        Completar("Resultado " + colorLeido);
     }
 
+    /// <summary>
+    /// S4 registra el brillo si existe una medida válida sobre la pieza prevista y deja constancia
+    /// de su ausencia en caso contrario.
+    /// </summary>
     private void LeerBrillo()
     {
         brilloLeido = false;
@@ -261,26 +295,33 @@ public class MedicionesMesa : MonoBehaviour
         if (brilloLeido)
         {
             brilloMedido = brillo.BrilloMedido;
-            Completar("S5 | Brillo " + brilloMedido.ToString("F3") + " | " + brillo.ResultadoDetectado);
+            Completar("Brillo " + brilloMedido.ToString("F3") + " | " + brillo.ResultadoDetectado);
         }
         else
         {
             brilloMedido = 0f;
-            Completar("S5 | Sin lectura de brillo");
+            Completar("Sin lectura de brillo");
         }
     }
 
+    /// <summary>
+    /// Muestra la estación que tomó la lectura y confirma a la plataforma que puede procesar la
+    /// siguiente orden.
+    /// </summary>
     private void Completar(string mensaje)
     {
-        Debug.Log(mensaje + " | " + piezaDelCiclo.name, this);
+        Debug.Log(EtiquetasEstacion.Etapa(parada.ToString()) + " | " + mensaje + " | " + piezaDelCiclo.name, this);
         mesa.ConfirmarLectura(parada);
         if (avanzarTrasMedir)
             mesa.Continuar();
     }
 
+    /// <summary>
+    /// Conserva una alerta identificada con la parada actual e impide que se confirme la lectura.
+    /// </summary>
     private void Fallar(string motivo)
     {
-        alerta = motivo;
-        Debug.LogError("Medición detenida. " + motivo, this);
+        alerta = EtiquetasEstacion.Etapa(parada.ToString()) + " | " + motivo;
+        Debug.LogError("Medición detenida. " + alerta, this);
     }
 }

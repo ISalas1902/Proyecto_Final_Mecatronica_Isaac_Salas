@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Desplaza el tope del portapiezas entre dos posiciones sobre el eje Y local.
+/// </summary>
+/// <remarks>
+/// Ajustar posicionAbajo, posicionArriba y velocidad con respecto al padre del Rigidbody. El
+/// retardo de prueba comienza cuando cambia la orden. Subir y Bajar modifican la consigna y el
+/// movimiento se aplica en FixedUpdate.
+/// </remarks>
 [RequireComponent(typeof(Rigidbody))]
 public class ControlPiston : MonoBehaviour
 {
@@ -53,11 +61,18 @@ public class ControlPiston : MonoBehaviour
         cuerpo.MovePosition(posicionMundo);
     }
 
+    /// <summary>
+    /// Solicita la posición superior del tope. El movimiento respeta el retardo configurado para la
+    /// prueba.
+    /// </summary>
     public void Subir()
     {
         subir = true;
     }
 
+    /// <summary>
+    /// Solicita el descenso al extremo inferior del recorrido local.
+    /// </summary>
     public void Bajar()
     {
         subir = false;

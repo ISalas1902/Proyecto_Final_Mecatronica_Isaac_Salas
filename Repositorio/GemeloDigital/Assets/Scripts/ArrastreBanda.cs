@@ -2,6 +2,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Transmite el movimiento de la superficie a los cuerpos que descansan sobre la banda.
+/// </summary>
+/// <remarks>
+/// Usar un Rigidbody y un ControlBandas. Configurar la dirección en ejes globales y la velocidad en
+/// unidades de Unity por segundo. FixedUpdate desplaza transitoriamente el cuerpo y usa
+/// MovePosition para recuperar su posición. Si la textura avanza sin transportar la pieza, revisar
+/// el contacto y el arrastre.
+/// </remarks>
 [RequireComponent(typeof(Rigidbody))]
 public class ArrastreBanda : MonoBehaviour
 {

@@ -2,6 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Registra las colisiones de un dedo de la garra con piezas admisibles.
+/// </summary>
+/// <remarks>
+/// Asignar capasPiezas en cada uno de los cuatro dedos. Los colliders de la pieza deben tener un
+/// Rigidbody asociado. EstaTocando permite comprobar si el contacto pertenece al mismo cuerpo que
+/// sujetan los demás dedos.
+/// </remarks>
 public class ContactoGrip : MonoBehaviour
 {
     [Header("Capa de las piezas")]
@@ -74,6 +82,9 @@ public class ContactoGrip : MonoBehaviour
     }
 
     // El controlador comprobará la misma pieza en los cuatro Grip.
+    /// <summary>
+    /// Distingue el contacto con la pieza objetivo del contacto con otro cuerpo.
+    /// </summary>
     public bool EstaTocando(Rigidbody pieza)
     {
         if (pieza == null)

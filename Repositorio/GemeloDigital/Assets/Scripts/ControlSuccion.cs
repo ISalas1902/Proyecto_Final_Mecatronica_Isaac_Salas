@@ -2,6 +2,15 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Detecta la superficie de la pieza, aplica la sujeción virtual y conserva la postura relativa
+/// durante el traslado.
+/// </summary>
+/// <remarks>
+/// Mantener la boquilla como hija de la placa de unión. Asignar puntoContacto, capasPiezas y las
+/// dos posiciones locales. Comprobar ErrorExtension y PiezaActual. La recogida dirigida verifica el
+/// Rigidbody esperado y la orientación del contacto antes de sujetar.
+/// </remarks>
 public class ControlSuccion : MonoBehaviour
 {
     [Header("Detección")]
@@ -139,6 +148,10 @@ public class ControlSuccion : MonoBehaviour
     }
 
     // La postura del brazo determina qué alojamiento de la bandeja se recoge.
+    /// <summary>
+    /// Busca la primera pieza accesible desde la boquilla y prepara una extensión dirigida hacia
+    /// ella.
+    /// </summary>
     public bool IntentarExtenderDetectando(out Rigidbody detectada)
     {
         detectada = null;
@@ -167,6 +180,10 @@ public class ControlSuccion : MonoBehaviour
     }
 
     // En automático sólo se extiende si la pieza esperada está en el recorrido.
+    /// <summary>
+    /// Autoriza el avance únicamente hacia el cuerpo previsto y conserva la causa de cualquier
+    /// rechazo.
+    /// </summary>
     public bool IntentarExtenderHacia(Rigidbody objetivo)
     {
         ErrorExtension = null;
@@ -199,6 +216,10 @@ public class ControlSuccion : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Comprueba el recorrido libre de la boquilla hasta el cuerpo objetivo antes de dar el
+    /// siguiente paso.
+    /// </summary>
     private bool LeerTope(out Vector3 direccion, out float avanceLibre)
     {
         Transform padre = transform.parent;
@@ -288,6 +309,10 @@ public class ControlSuccion : MonoBehaviour
         Gizmos.DrawWireSphere(puntoContacto.position, Mathf.Max(0.001f, toleranciaContacto));
     }
 
+    /// <summary>
+    /// Guarda la postura relativa y el estado de gravedad para transportar la pieza junto al punto
+    /// de contacto.
+    /// </summary>
     private void Sujetar(Rigidbody pieza)
     {
         LimpiarObjetivo();
@@ -330,6 +355,10 @@ public class ControlSuccion : MonoBehaviour
             puntoContacto.rotation * rotacionRelativa;
     }
 
+    /// <summary>
+    /// Desactiva el vacío, devuelve la pieza a dinámica, restablece su gravedad y elimina la
+    /// velocidad residual.
+    /// </summary>
     public void Soltar()
     {
         LimpiarObjetivo();
@@ -349,6 +378,9 @@ public class ControlSuccion : MonoBehaviour
         piezaSujeta = false;
     }
 
+    /// <summary>
+    /// Activa la extensión y el vacío para buscar contacto en el recorrido de la ventosa.
+    /// </summary>
     public void Recoger()
     {
         LimpiarObjetivo();
