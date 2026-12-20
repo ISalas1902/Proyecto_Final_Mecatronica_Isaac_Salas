@@ -1,13 +1,18 @@
-﻿ID comparación;Modelo;Interfaz o dimensión;Magnitud;Instrumento;Resolución;Unidad planta;P1;P2;P3;P4;P5;Media planta;Lectura Unity;Relación planta;Relación gemelo;Factor de escala;% Error relativo
-I01;Banda del portapiezas;Guías;a;Cinta metrica;0,1;cm;24,3;24,3;24,3;24,3;24,3;24,3;6,2197;1,016736402;1,014285481;25,59547325;0,241057599
-I01;Banda del portapiezas;patas;b;Cinta metrica;0,1;cm;23,9;23,9;23,9;23,9;23,9;23,9;6,1321;;;25,65732218;
-I02;Banda del portapiezas;tope;a;Cinta metrica;0,1;cm;1,9;1,9;1,9;1,9;1,9;1,9;0,3947;0,730769231;0,7303849;20,77368421;0,052592621
-I02;Banda del portapiezas;Orificio;b;Cinta metrica;0,1;cm;2,6;2,6;2,6;2,6;2,6;2,6;0,5404;;;20,78461538;
-I03;Pórtico y almacenes;Pinza;a;Cinta metrica;0,1;cm;4,2;4,2;4,1;4,1;4,1;4,14;1,2902;1,15;1,172909091;31,16425121;1,992094862
-I03;Pórtico y almacenes;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
-I04;Banda de piezas;Guías;a;Cinta metrica;0,1;cm;7,1;7;7;7;7,1;7,04;2,16;1,955555556;1,963636364;30,68181818;0,41322314
-I04;Banda de piezas;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
-I05;Pórtico y almacenes;Entrada almacén;a;Cinta metrica;0,1;cm;3,8;3,8;3,8;3,8;3,8;3,8;1,1843;1,055555556;1,076636364;31,16578947;1,997129187
-I05;Pórtico y almacenes;pieza;b;Cinta metrica;0,1;cm;3,6;3,6;3,6;3,6;3,6;3,6;1,1;;;30,55555556;
-G02;Mesa y brazo;Diámetro del plato;D_i;Cinta metrica;0,1;cm;24,9;24,9;24,9;24,9;24,9;24,9;12,5693;;;50,47911647;1,743108356
-G03;Mesa y brazo;Diámetro boquilla succión;D_i;Cinta metrica;0,1;cm;2,8;2,8;2,8;2,8;2,8;2,8;1,3892;;;49,61428571;1,713244645
+﻿ID;Magnitud;Instrumento;Resolución mm;L1 mm;L2 mm;L3 mm;L4 mm;L5 mm;Media mm;s mm;uA mm;Unity U;Origen virtual
+I01;Abertura entre guías de entrada;Cinta métrica;1,00;242;242;242;242;243;242,200;0,44721;0,20000;6,2196879400;Media de tres lecturas en Unity
+I01;Ancho exterior de las patas;Cinta métrica;1,00;239;239;239;239;239;239,000;0,00000;0,00000;6,1320907300;Media de tres lecturas en Unity
+I02;Tope del pistón;Calibrador digital;0,01;19,38;19,62;19,70;19,83;19,61;19,628;0,16423;0,07344;0,4281956550;Medición final en Unity
+I02;Orificio de paso del tope;Calibrador digital;0,01;25,41;25,41;25,30;25,41;25,31;25,368;0,05762;0,02577;0,5529623030;Media de tres lecturas en Unity
+I03;Apertura de la garra en X;Calibrador digital;0,01;41,63;41,57;41,51;41,61;41,57;41,578;0,04604;0,02059;1,2603225700;Medición final en Unity
+I03;Apertura de la garra en Z;Calibrador digital;0,01;41,86;41,83;41,85;41,92;41,88;41,868;0,03421;0,01530;1,2596225700;Medición final en Unity
+P15;Diámetro de la pieza de 15 mm;Calibrador digital;0,01;36,57;36,36;36,53;36,71;36,58;36,550;0,12590;0,05630;1,1000000000;Diámetro nominal en Unity
+P18;Diámetro de la pieza de 18 mm;Calibrador digital;0,01;36,73;36,71;36,72;36,70;36,71;36,714;0,01140;0,00510;1,1000000000;Diámetro nominal en Unity
+I04;Abertura entre guías de salida;Calibrador digital;0,01;70,16;70,72;70,64;70,72;70,69;70,586;0,24037;0,10750;2,1547641800;Media de tres lecturas en Unity
+I05;Entrada del almacén 1;Calibrador digital;0,01;38,02;37,90;38,01;38,00;37,92;37,970;0,05568;0,02490;1,1517868000;Medición final en Unity
+I05;Entrada del almacén 2;Calibrador digital;0,01;37,94;37,84;37,94;38,04;37,92;37,936;0,07127;0,03187;1,1517868000;Medición final en Unity
+G01;Longitud de la guía;Cinta métrica;1,00;1497;1497;1497;1497;1497;1497,000;0,00000;0,00000;39,6697693000;Media de tres lecturas en Unity
+G02;Diámetro del plato;Cinta métrica;1,00;247;247;247;247;247;247,000;0,00000;0,00000;12,5693000000;Diámetro virtual documentado
+G03;Diámetro de la boquilla;Calibrador digital;0,01;27,66;27,67;27,87;27,80;27,60;27,720;0,11113;0,04970;1,3892000000;Diámetro virtual documentado
+G04;Largo exterior de la banda de piezas;Cinta métrica;1,00;802;802;802;802;802;802,000;0,00000;0,00000;20,8261095333;Media de tres lecturas en Unity
+G06;Ancho exterior de la banda de piezas;Cinta métrica;1,00;99;99;99;99;99;99,000;0,00000;0,00000;2,5704746200;Medición final en Unity
+G07;Ancho interior del pórtico;Cinta métrica;1,00;781;781;781;781;781;781,000;0,00000;0,00000;24,6796951000;Medición final en Unity

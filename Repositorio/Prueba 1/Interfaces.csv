@@ -1,0 +1,13 @@
+﻿ID;Numerador;Denominador;Relación física;Relación virtual;Error (%);Máximo con media división (%)
+I01;Abertura entre guías de entrada;Ancho exterior de las patas;1,01338912;1,01428505;0,08840894;0,50528299
+I02;Tope del pistón;Orificio de paso del tope;0,77373068;0,77436681;0,08221547;0,12744783
+I03;Apertura de la garra en X;Diámetro de la pieza de 15 mm;1,13756498;1,14574779;0,71932695;0,74522045
+I03;Apertura de la garra en X;Diámetro de la pieza de 18 mm;1,13248352;1,14574779;1,17125498;1,19720283
+I03;Apertura de la garra en Z;Diámetro de la pieza de 15 mm;1,14549932;1,14511143;0,03386198;0,05947243
+I03;Apertura de la garra en Z;Diámetro de la pieza de 18 mm;1,14038242;1,14511143;0,41468649;0,44035663
+I04;Abertura entre guías de salida;Diámetro de la pieza de 15 mm;1,93121751;1,95887653;1,4322062;1,45326852
+I04;Abertura entre guías de salida;Diámetro de la pieza de 18 mm;1,92259084;1,95887653;1,88733293;1,90842749
+I05;Entrada del almacén 1;Diámetro de la pieza de 15 mm;1,03885089;1,04707891;0,79203089;0,81909528
+I05;Entrada del almacén 1;Diámetro de la pieza de 18 mm;1,03421038;1,04707891;1,24428514;1,27140909
+I05;Entrada del almacén 2;Diámetro de la pieza de 15 mm;1,03792066;1,04707891;0,88236537;0,90946593
+I05;Entrada del almacén 2;Diámetro de la pieza de 18 mm;1,03328431;1,04707891;1,33502496;1,36218519

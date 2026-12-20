@@ -1,0 +1,7 @@
+﻿ID;Magnitud;Factor (U/m);Referencia (U/m);Error (%);Máximo con media división (%);Referencia utilizada
+G01;Longitud de la guía;26,49951189;25,67996672;3,19137940;3,43895743;Abertura entre guías de entrada
+G02;Diámetro del plato;50,88785425;50,11544012;1,54126978;1,76558852;Diámetro de la boquilla
+G03;Diámetro de la boquilla;50,11544012;50,88785425;1,51787523;1,73495633;Diámetro del plato
+G04;Largo exterior de la banda de piezas;25,96771762;25,96439010;0,01281571;0,58063708;Ancho exterior de la banda de piezas
+G06;Ancho exterior de la banda de piezas;25,96439010;25,96771762;0,01281407;0,57728514;Largo exterior de la banda de piezas
+G07;Ancho interior del pórtico;31,60012177;30,34772037;4,12683847;4,20727035;Entrada del almacén 1 y Entrada del almacén 2
