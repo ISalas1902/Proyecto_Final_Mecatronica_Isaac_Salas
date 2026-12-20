@@ -2,10 +2,18 @@ using UnityEditor;
 using UnityEngine;
 
 // El operador ve órdenes y resultados. Las referencias y los ajustes conservan sus nombres serializados.
+/// <summary>
+/// Comparte la edición serializada, los mandos manuales y la presentación de estados. Las subclases
+/// eligen qué campos mostrar.
+/// </summary>
 public abstract class InspectorEstacion : Editor
 {
     private bool montaje;
     private double proximaActualizacion;
+    /// <summary>
+    /// Limita el refresco del inspector en Play para mostrar los estados sin repintar
+    /// continuamente.
+    /// </summary>
     public override bool RequiresConstantRepaint()
     {
         if (!Application.isPlaying || EditorApplication.timeSinceStartup < proximaActualizacion) return false;
@@ -13,6 +21,10 @@ public abstract class InspectorEstacion : Editor
         return true;
     }
 
+    /// <summary>
+    /// Lee la versión serializada, dibuja el inspector específico y conserva los cambios de sus
+    /// propiedades.
+    /// </summary>
     public sealed override void OnInspectorGUI()
     {
         serializedObject.Update();
@@ -22,6 +34,9 @@ public abstract class InspectorEstacion : Editor
 
     protected abstract void Dibujar();
 
+    /// <summary>
+    /// Expone las referencias y ajustes por nombre de campo y bloquea su edición en Play.
+    /// </summary>
     protected bool Montaje(params string[] campos)
     {
         montaje = EditorGUILayout.Foldout(montaje, "Montaje y ajustes", true);
@@ -32,12 +47,33 @@ public abstract class InspectorEstacion : Editor
             {
                 if (string.IsNullOrEmpty(campo)) continue;
                 var p = serializedObject.FindProperty(campo);
-                if (p != null) EditorGUILayout.PropertyField(p, true);
+                if (p == null) continue;
+                string etiqueta = EtiquetaDeMontaje(campo);
+                if (etiqueta == null) EditorGUILayout.PropertyField(p, true);
+                else EditorGUILayout.PropertyField(p, new GUIContent(etiqueta), true);
             }
         }
         return true;
     }
 
+    // La etiqueta puede cambiar sin romper los enlaces guardados por nombre de campo.
+    private static string EtiquetaDeMontaje(string campo)
+    {
+        switch (campo)
+        {
+            case "sensor2": return "S1 · Inductivo";
+            case "sensor6": return "S5 · Capacitivo";
+            case "anguloSensor2": return "Ángulo S1 · Material";
+            case "anguloSensor3": return "Ángulo S2 · Altura";
+            case "anguloSensor4": return "Ángulo S3 · Color";
+            case "anguloSensor5": return "Ángulo S4 · Brillo";
+            default: return null;
+        }
+    }
+
+    /// <summary>
+    /// Presenta un mando manual y comprueba si el estado del componente permite editarlo.
+    /// </summary>
     protected void Orden(string nombre, string etiqueta)
     {
         var p = serializedObject.FindProperty(nombre);
@@ -47,6 +83,9 @@ public abstract class InspectorEstacion : Editor
             p.boolValue = EditorGUILayout.Toggle(etiqueta, p.boolValue);
     }
 
+    /// <summary>
+    /// Muestra la consigna firmada y el mando de prueba del eje.
+    /// </summary>
     protected void Pulsos(string motor, string orden, string etiqueta)
     {
         var valor = serializedObject.FindProperty(motor).FindPropertyRelative("pulsos");
@@ -63,15 +102,25 @@ public abstract class InspectorEstacion : Editor
         var plc = LectorModbusM100.Actual;
         if (plc == null || !plc.UsarPlc) return;
         string valor = plc.IntentarLeerBit(bit, out bool activo) ? (activo ? "Activa" : "Libre") : "Sin lectura";
-        Lectura(nombre, valor);
+        Lectura(nombre + " (%M" + bit + ")", valor);
     }
 
     protected static void Aviso(string texto)
     {
-        if (!string.IsNullOrEmpty(texto)) EditorGUILayout.HelpBox(texto, MessageType.Warning);
+        if (!string.IsNullOrEmpty(texto)) EditorGUILayout.HelpBox(EtiquetasEstacion.Mostrar(texto), MessageType.Warning);
     }
 }
 
+/// <summary>
+/// Presenta los mandos de operación, la calibración y las referencias del montaje en inspectores
+/// personalizados.
+/// </summary>
+/// <remarks>
+/// Mantener este archivo bajo Editor. Seleccionar el objeto de ControlSecuencia para preparar la
+/// clasificación y consultar la etapa. Los campos se resuelven por su nombre serializado. Si se
+/// cambia un campo en el componente, actualizar también las búsquedas del inspector y comprobar la
+/// escena guardada.
+/// </remarks>
 [CustomEditor(typeof(ControlSecuencia))]
 public class ControlSecuenciaEditor : InspectorEstacion
 {
@@ -117,10 +166,12 @@ public class ControlSecuenciaEditor : InspectorEstacion
 
         if (control.PuedeVolverAManual && GUILayout.Button("Pasar a manual"))
             control.VolverAManual();
-        Lectura("Etapa", ObjectNames.NicifyVariableName(control.Etapa));
-        Lectura("Altura de la pieza", medidas != null ? medidas.MedidaVisible : "Sin medida");
+        string etapa = control.Etapa;
+        string rotulo = EtiquetasEstacion.Etapa(etapa);
+        Lectura("Etapa", rotulo == etapa ? ObjectNames.NicifyVariableName(etapa) : rotulo);
+        Lectura("S2 · Altura de la pieza", medidas != null ? medidas.MedidaVisible : "Sin medida");
         if (medidas != null && medidas.MaterialMedido != MedicionesMesa.MaterialPieza.SinLectura)
-            Lectura("Material", medidas.MaterialMedido == MedicionesMesa.MaterialPieza.Metalica ? "Metálica" : "Plástica");
+            Lectura("S1 · Material", medidas.MaterialMedido == MedicionesMesa.MaterialPieza.Metalica ? "Metálica" : "Plástica");
         if (grua != null)
         {
             Lectura("Almacén 1 / Almacén 2", grua.Total1 + " / " + grua.Total2);
@@ -146,12 +197,12 @@ public class ControlSecuenciaEditor : InspectorEstacion
         Ubicacion(inspeccion, "bandaPiezas", "Cinta de piezas");
         Ubicacion(inspeccion, "sensorBandaPiezas", "Haz de la cinta de piezas");
         Ubicacion(mesa, "sensorPin", "Referencia de la mesa");
-        Ubicacion(mesa, "sensor2", "S2 · Inductivo");
+        Ubicacion(mesa, "sensor2", "S1 · Inductivo");
         Ubicacion(inspeccion, "desplazadorAltura", "Desplazador de altura");
-        Ubicacion(medidas, "altura", "S3 · Altura");
-        Ubicacion(medidas, "color", "S4 · Color");
-        Ubicacion(medidas, "brillo", "S5 · Claro / oscuro");
-        Ubicacion(mesa, "sensor6", "S6 · Capacitivo");
+        Ubicacion(medidas, "altura", "S2 · Altura");
+        Ubicacion(medidas, "color", "S3 · Color");
+        Ubicacion(medidas, "brillo", "S4 · Claro / oscuro");
+        Ubicacion(mesa, "sensor6", "S5 · Capacitivo");
         Ubicacion(grua, "elevacion", "Ejes del pórtico");
         Ubicacion(grua, "sensorAlmacen1", "Haz del almacén 1");
         Ubicacion(grua, "sensorAlmacen2", "Haz del almacén 2");
@@ -172,6 +223,9 @@ public class ControlSecuenciaEditor : InspectorEstacion
         }
     }
 
+    /// <summary>
+    /// Edita la distribución de almacenes y los patrones de altura antes de iniciar el ciclo.
+    /// </summary>
     private static void DibujarRegla(SecuenciaGrua grua, bool iniciada)
     {
         var datos = new SerializedObject(grua);
@@ -205,6 +259,9 @@ public class ControlSecuenciaEditor : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de LectorModbusM100 dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(LectorModbusM100))]
 public class InspectorConexion : InspectorEstacion
 {
@@ -214,17 +271,17 @@ public class InspectorConexion : InspectorEstacion
         var usar = serializedObject.FindProperty("usarPlc");
         using (new EditorGUI.DisabledScope(Application.isPlaying))
             usar.boolValue = EditorGUILayout.Toggle("Usar PLC", usar.boolValue);
-        EditorGUILayout.LabelField("Estado", Application.isPlaying ? plc.Estado :
+        EditorGUILayout.LabelField("Estado", Application.isPlaying ? EtiquetasEstacion.Mostrar(plc.Estado) :
             (usar.boolValue ? "PLC al entrar en Play" : "Solo gemelo"), EditorStyles.wordWrappedLabel);
         if (Application.isPlaying && !string.IsNullOrEmpty(plc.UltimaOrden))
             EditorGUILayout.LabelField("Última orden", plc.UltimaOrden, EditorStyles.wordWrappedLabel);
-        if (Montaje("ip", "puerto", "unitId", "intervaloMs", "retenedorM201", "ventosaCintaM202", "ventosaMesaM203", "cilindroM204"))
+        if (Montaje("ip", "puerto", "unitId", "intervaloMs", "cilindroM204"))
         {
             EditorGUILayout.LabelField("Marcas de los motores", EditorStyles.boldLabel);
-            MarcasMotor("marcasPorticoV", "Pórtico vertical · %MW40", "%M210 / %M211 / %M212");
-            MarcasMotor("marcasPorticoH", "Pórtico horizontal · %MW30", "%M213 / %M214 / %M215");
-            MarcasMotor("marcasCinta", "Cinta de piezas · %MW20", "%M216 / %M217 / %M218");
-            MarcasMotor("marcasMesa", "Mesa · %MW10", "%M219 / %M220 / %M221");
+            MarcasMotor("marcasPorticoV", "Pórtico vertical · %MW40", "%Q0.2.52 / %Q0.2.53 / %Q0.2.54");
+            MarcasMotor("marcasPorticoH", "Pórtico horizontal · %MW30", "%Q0.2.55 / %Q0.2.56 / %Q0.2.57");
+            MarcasMotor("marcasCinta", "Cinta de piezas · %MW20", "%Q0.2.58 / %Q0.2.59 / %Q0.2.60");
+            MarcasMotor("marcasMesa", "Mesa · %MW10", "%Q0.2.61 / %Q0.2.62 / %Q0.2.63");
         }
     }
 
@@ -234,7 +291,7 @@ public class InspectorConexion : InspectorEstacion
         par.isExpanded = EditorGUILayout.Foldout(par.isExpanded, nombre, true);
         if (!par.isExpanded) return;
         EditorGUI.indentLevel++;
-        EditorGUILayout.LabelField("PUL / DIR / EN (lista)", salidas);
+        EditorGUILayout.LabelField("PUL / DIR / EN (TFG)", salidas, EditorStyles.wordWrappedLabel);
         using (new EditorGUI.DisabledScope(Application.isPlaying))
         {
             EditorGUILayout.PropertyField(par.FindPropertyRelative("marcha"),
@@ -246,6 +303,9 @@ public class InspectorConexion : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlBandas dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlBandas))]
 public class InspectorBanda : InspectorEstacion
 {
@@ -263,6 +323,9 @@ public class InspectorBanda : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlPlataforma dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlPlataforma))]
 public class InspectorPlataforma : InspectorEstacion
 {
@@ -275,6 +338,9 @@ public class InspectorPlataforma : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ElevacionGarra dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ElevacionGarra))]
 public class InspectorPortico : InspectorEstacion
 {
@@ -292,18 +358,24 @@ public class InspectorPortico : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlCierreGarra dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlCierreGarra))]
 public class InspectorPinza : InspectorEstacion
 {
     protected override void Dibujar()
     {
-        Orden("cerrar", "Cerrar pinza");
-        Entrada(101, "Pinza cerrada · planta");
-        Entrada(102, "Pinza abierta · planta");
+        Orden("cerrar", "Cerrar garra");
+        Entrada(101, "Garra cerrada · planta");
+        Entrada(102, "Garra abierta · planta");
         Montaje("grip01", "grip02", "grip03", "grip04", "piezaObjetivo", "velocidad", "tiempoMaximoCierre");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlSuccion dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlSuccion))]
 public class InspectorVentosa : InspectorEstacion
 {
@@ -315,6 +387,9 @@ public class InspectorVentosa : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de MovimientoDesplazador dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(MovimientoDesplazador))]
 public class InspectorDesplazador : InspectorEstacion
 {
@@ -327,6 +402,9 @@ public class InspectorDesplazador : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlPiston dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlPiston))]
 public class InspectorPiston : InspectorEstacion
 {
@@ -337,6 +415,9 @@ public class InspectorPiston : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlBaseSuccion dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlBaseSuccion))]
 public class InspectorBase : InspectorEstacion
 {
@@ -349,6 +430,9 @@ public class InspectorBase : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlPosturasBrazo dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlPosturasBrazo))]
 public class InspectorBrazo : InspectorEstacion
 {
@@ -362,26 +446,32 @@ public class InspectorBrazo : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SensorAltura dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SensorAltura))]
 public class InspectorAltura : InspectorEstacion
 {
     protected override void Dibujar()
     {
         var altura = (SensorAltura)target;
-        Lectura("Altura de la pieza", altura.MedidaVisible);
+        Lectura("S2 · Altura de la pieza", altura.MedidaVisible);
         Orden("medir", "Medir");
         if (altura.MedicionValida && !altura.PiezaValida) Aviso("Pieza fuera de los límites de altura.");
         Montaje("origenMedicion", "referenciaSuperficie", "desplazador", "capasPiezas", "alcanceMaximo", "alturaMinima", "alturaMaxima");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de HazEstacion dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(HazEstacion), true)]
 public class InspectorHaz : InspectorEstacion
 {
     protected override void Dibujar()
     {
         var haz = (HazEstacion)target;
-        Lectura("Haz", haz.InterrumpidoVisible ? "Interrumpido" : "Libre");
+        Lectura("Haz (local o PLC)", haz.InterrumpidoVisible ? "Interrumpido" : "Libre");
         if (haz is SensorAlmacen almacen) Lectura("Piezas depositadas", almacen.PiezasDepositadas.ToString());
         Montaje("salidaHaz", "llegadaHaz", "capasDetectables", "capasPiezas", "capaPin",
             haz is SensorFotoelectrico ? null : "activoEnCero", "grosorHaz", "materialHaz",
@@ -389,50 +479,65 @@ public class InspectorHaz : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SensorInductivo dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SensorInductivo))]
 public class InspectorInductivo : InspectorEstacion
 {
     protected override void Dibujar()
     {
-        Lectura("Metal detectado", ((SensorInductivo)target).DetectandoMetal ? "Sí" : "No");
+        Lectura(EtiquetasEstacion.Canal(serializedObject.FindProperty("entradaPlc").intValue), ((SensorInductivo)target).DetectandoMetal ? "Sí" : "No");
         Montaje("entradaPlc");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SensorCapacitivo dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SensorCapacitivo))]
 public class InspectorCapacitivo : InspectorEstacion
 {
     protected override void Dibujar()
     {
-        Lectura("Pieza presente", ((SensorCapacitivo)target).PiezaDetectada ? "Sí" : "No");
+        Lectura("S5 · Presencia", ((SensorCapacitivo)target).PiezaDetectada ? "Sí" : "No");
         Montaje("capasDetectables");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SensorColor dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SensorColor))]
 public class InspectorColor : InspectorEstacion
 {
     protected override void Dibujar()
     {
         Orden("medir", "Medir");
-        Lectura("Color", ((SensorColor)target).ColorDetectado.ToString());
+        Lectura("S3 · Color", ((SensorColor)target).ColorDetectado.ToString());
         if (((SensorColor)target).VinculadoAOpacidad) Entrada(107, "Fotocélula de opacidad · planta");
         Montaje("capasPiezas", "maximoNegro", "minimoBlanco", "dispararConOpacidad");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SensorClaroOscuro dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SensorClaroOscuro))]
 public class InspectorClaroOscuro : InspectorEstacion
 {
     protected override void Dibujar()
     {
         Orden("medir", "Medir");
-        Lectura("Claro / oscuro", ((SensorClaroOscuro)target).ResultadoDetectado.ToString());
+        Lectura("S4 · Claro / oscuro", ((SensorClaroOscuro)target).ResultadoDetectado.ToString());
         if (((SensorClaroOscuro)target).VinculadoAOpacidad) Entrada(107, "Fotocélula de opacidad · planta");
         Montaje("capasPiezas", "umbralClaro", "dispararConOpacidad");
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SecuenciaGrua dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SecuenciaGrua))]
 public class InspectorSecuenciaGrua : InspectorEstacion
 {
@@ -444,6 +549,9 @@ public class InspectorSecuenciaGrua : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de SecuenciaInspeccion dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(SecuenciaInspeccion))]
 public class InspectorInspeccion : InspectorEstacion
 {
@@ -456,13 +564,16 @@ public class InspectorInspeccion : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de MedicionesMesa dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(MedicionesMesa))]
 public class InspectorMediciones : InspectorEstacion
 {
     protected override void Dibujar()
     {
         var m = (MedicionesMesa)target;
-        Lectura("Altura de la pieza", m.MedidaVisible);
+        Lectura("S2 · Altura de la pieza", m.MedidaVisible);
         Aviso(m.Alerta);
         Montaje("altura", "color", "brillo", "segundosMaximosDesplazador");
     }
@@ -470,12 +581,18 @@ public class InspectorMediciones : InspectorEstacion
 
 
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ArrastreBanda dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ArrastreBanda))]
 public class InspectorArrastre : InspectorEstacion
 {
     protected override void Dibujar() => Montaje("controlBandas", "direccionMundo", "velocidad");
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ControlRotor dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ControlRotor))]
 public class InspectorRotor : InspectorEstacion
 {
@@ -488,12 +605,18 @@ public class InspectorRotor : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ApoyoPieza dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ApoyoPieza), true)]
 public class InspectorApoyo : InspectorEstacion
 {
     protected override void Dibujar() => Montaje("superficie");
 }
 
+/// <summary>
+/// Presenta los mandos y las lecturas de ContactoGrip dentro del Inspector de Unity.
+/// </summary>
 [CustomEditor(typeof(ContactoGrip))]
 public class InspectorGrip : InspectorEstacion
 {
@@ -504,6 +627,9 @@ public class InspectorGrip : InspectorEstacion
     }
 }
 
+/// <summary>
+/// Crea una variante roja para las pruebas a partir de un prefab del proyecto con Rigidbody.
+/// </summary>
 public static class CrearPiezaRoja
 {
     [MenuItem("Assets/TFG/Crear pieza roja de 18 mm", true)]
@@ -514,6 +640,9 @@ public static class CrearPiezaRoja
             PrefabUtility.IsPartOfPrefabAsset(prefab) && prefab.GetComponent<Rigidbody>() != null;
     }
 
+    /// <summary>
+    /// Genera una variante roja a partir del prefab seleccionado y conserva el recurso original.
+    /// </summary>
     [MenuItem("Assets/TFG/Crear pieza roja de 18 mm")]
     private static void Crear()
     {
