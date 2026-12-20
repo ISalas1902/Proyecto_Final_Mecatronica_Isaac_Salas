@@ -5,7 +5,10 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Inspeccion_MonteCarlo.unity
     guid: e996dc75f8ac7da47b21945f5de906ea
+  - enabled: 1
+    path: Assets/Mantenimiento.unity
+    guid: 512e3dc631c493a4aa59af7f1150ac83
   m_configObjects: {}
