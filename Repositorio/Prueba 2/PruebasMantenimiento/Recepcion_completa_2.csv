@@ -1,0 +1,8 @@
+﻿utc_unity,escena,intento,tiempo_s,accion,nota,margen_s,total_s,ev15_activo_cero,haz_f,haz_v,tope_f,tope_v,evento_hf,evento_hv,evento_tf,evento_tv
+"2026-12-16T18:15:02.7651287Z","Mantenimiento","1","0.003","inicio","Sensores libres","5","45","1","0","0","0","0","0","0","0","0"
+"2026-12-16T18:15:03.4831964Z","Mantenimiento","1","0.718","muestra","Esperando EV-15","5","45","1","0","1","0","0","0","1","0","0"
+"2026-12-16T18:15:04.4420678Z","Mantenimiento","1","1.678","muestra","Esperando EV-01","5","45","1","1","1","0","0","1","1","0","0"
+"2026-12-16T18:15:11.6421633Z","Mantenimiento","1","8.878","muestra","Esperando EV-01","5","45","1","0","0","0","1","1","1","0","1"
+"2026-12-16T18:15:13.2632345Z","Mantenimiento","1","10.498","muestra","EV-01 confirmado","5","45","1","0","0","1","1","1","1","1","1"
+"2026-12-16T18:15:13.2632345Z","Mantenimiento","1","10.498","habilitar_mesa","Se ordenó habilitar la mesa.","5","45","1","0","0","1","1","1","1","1","1"
+"2026-12-16T18:15:13.5033559Z","Mantenimiento","1","10.739","recogida","Inicio de la recogida, sin confirmación mecánica.","5","45","1","","","","","1","1","1","1"

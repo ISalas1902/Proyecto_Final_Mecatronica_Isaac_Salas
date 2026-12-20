@@ -1,0 +1,5 @@
+﻿utc_unity,escena,intento,tiempo_s,accion,nota,margen_s,total_s,ev15_activo_cero,haz_f,haz_v,tope_f,tope_v,evento_hf,evento_hv,evento_tf,evento_tv
+"2026-12-16T17:26:09.2279954Z","Mantenimiento","1","0.003","inicio","Sensores libres","2","45","1","0","0","0","0","0","0","0","0"
+"2026-12-16T17:26:09.6111814Z","Mantenimiento","1","0.383","muestra","Esperando EV-15","2","45","1","0","1","0","0","0","1","0","0"
+"2026-12-16T17:26:11.6293172Z","Mantenimiento","1","2.402","muestra","EV-15 sin paso físico.","2","45","1","0","0","0","0","0","1","0","0"
+"2026-12-16T17:26:11.6310159Z","Mantenimiento","1","2.403","bloqueo","EV-15 sin paso físico.","2","45","1","","","","","0","1","0","0"
