@@ -9,3 +9,7 @@ En las carpetas de pruebas están los sets utilizados para cada uno.
 
 Además, se tiene el video para la prueba 2 en el siguiente enlace:
 
+https://youtu.be/JAs-TYEVdhE
+
+
+
